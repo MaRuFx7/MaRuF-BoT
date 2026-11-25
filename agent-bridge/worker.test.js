@@ -116,7 +116,7 @@ test("recovery polling waits until the normal GoatBot startup is ready", async (
     async reportRecoveryProgress() {},
     async reportRecoveryResult() {}
   };
-  const worker = createWorker({ client });
+  const worker = createWorker({ client, recoverSession: () => async () => ({ state: "online" }) });
   try {
     assert.deepEqual(await worker.pollRecovery(), { skipped: true, reason: "bot_starting" });
     assert.equal(claims, 0);
