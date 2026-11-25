@@ -431,7 +431,7 @@ const botName = global.GoatBot.config.nickNameBot || "—͞𝐌ꫝʀᴜꜰ 🫠�
 
 		// Send image with the original help menu
 
-		const helpImage = "https://i.ibb.co/WWXBkfk3/image.jpg";
+		const helpImage = "https://i.ibb.co.com/G4GwjFhJ/file-000000000d6c8210bc13193d2befcafc.png";
 
 
 		try {
