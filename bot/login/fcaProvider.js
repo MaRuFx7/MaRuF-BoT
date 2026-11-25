@@ -26,7 +26,7 @@ function normalizeLoginExport(loaded, packageName) {
 function packageVersion(packageName, resolvePackage = require.resolve) {
   try {
     const entryPoint = resolvePackage(packageName);
-    const packageJson = path.resolve(path.dirname(entryPoint), "..", "package.json");
+    const packageJson = path.resolve(path.dirname(entryPoint), "package.json");
     return JSON.parse(fs.readFileSync(packageJson, "utf8")).version || "unknown";
   } catch {
     return "unknown";
