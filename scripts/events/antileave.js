@@ -2,9 +2,9 @@ const { getTime } = global.utils;
 
 module.exports = {
   config: {
-    name: "antileave",
-    version: "2.5.4",
-    author: "EryXenX",
+    name: "leave",
+    version: "1.0.0",
+    author: "𝗠𝗮𝗥𝘂𝗙",
     category: "events"
   },
 
@@ -15,32 +15,7 @@ module.exports = {
     const leftID = logMessageData.leftParticipantFbId;
 
     if (leftID === author) {
-      let userName = null;
-
-      // Try the cached database name first.
-      try {
-        const storedName = await usersData.getName(leftID);
-        if (typeof storedName === "string" && storedName.trim()) {
-          userName = storedName.trim();
-        }
-      } catch (err) {
-        console.warn("[antileave] Cached name lookup failed:", err.message);
-      }
-
-      // If no cached name exists, fetch the profile through FCA.
-      if (!userName) {
-        try {
-          const userInfo = await api.getUserInfo([leftID]);
-          const profileName = userInfo && userInfo[leftID] && userInfo[leftID].name;
-          if (typeof profileName === "string" && profileName.trim()) {
-            userName = profileName.trim();
-          }
-        } catch (err) {
-          console.warn("[antileave] Facebook profile lookup failed:", err.message);
-        }
-      }
-
-      userName = userName || "Unknown User";
+      const userName = await usersData.getName(leftID);
 
       const boldMap = {
         A: "𝗔", B: "𝗕", C: "𝗖", D: "𝗗", E: "𝗘", F: "𝗙", G: "𝗚", H: "𝗛", I: "𝗜", J: "𝗝",
@@ -54,19 +29,18 @@ module.exports = {
       const boldName = userName.split("").map(c => boldMap[c] || c).join("");
 
       const form = {
-        body: `😹 ${boldName} haha tried to leave...  
-Without permission🫩
-🚫 Not allowed here!
-🔄 Added back 😇`,
-        mentions: [{ tag: boldName, id: leftID }]
+        body: `হায়রে বলদ ${boldName} ⎯⎯)🤡
+━━━━━━━━━━━━━━━━━━━━
+তুই গ্রুপে আসছিস তোর ইচ্ছায় কিন্তু যাবি আমার ইচ্ছায়..!😂
+বেশি লিভ নিবি নাহ, নয়তো মারবো এখানে লাশ পরবে গুলিস্তানে..!😎✌️
+
+👑 𝗢𝘄𝗻𝗲𝗿 : 𝗠𝗮𝗥𝘂𝗙 🌷`
       };
 
       try {
         await api.addUserToGroup(leftID, threadID);
         await message.send(form);
-      } catch (err) {
-        console.error("[antileave] Failed to re-add member or send message:", err);
-      }
+      } catch (err) {}
     }
   }
 };
