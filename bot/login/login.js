@@ -381,10 +381,10 @@ async function getAppStateToLogin(_0x33ba3a) {
         spin = createOraDots(getText("login", "loginCookieString"));
         spin._start();
         _0x3719a4 = _0x3b1cab.split(';').map(_0x46b055 => {
-          const [_0x218a9b, _0x2bd88f] = _0x46b055.split('=');
+          const separator = _0x46b055.indexOf('=');
           return {
-            'key': (_0x218a9b || '').trim(),
-            'value': (_0x2bd88f || '').trim(),
+            'key': (separator < 0 ? '' : _0x46b055.slice(0, separator)).trim(),
+            'value': (separator < 0 ? '' : _0x46b055.slice(separator + 1)).trim(),
             'domain': "facebook.com",
             'path': '/',
             'hostOnly': true,
