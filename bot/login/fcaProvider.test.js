@@ -7,25 +7,23 @@ const fs = require("fs");
 const os = require("os");
 const { loadFcaProvider, packageVersion, buildFcaLoginOptions } = require("./fcaProvider");
 
-test("loads the first installed known provider when none is configured", () => {
-  const login = () => {};
-  const tried = [];
-  const selected = loadFcaProvider({}, name => {
-    tried.push(name);
-    if (name === "@nirzon-islam/omega-fca") {
+test("uses only the FCA declared by the bot package and never falls back to legacy FCA", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "omega-fca-selected-"));
+  try {
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({
+      dependencies: { "@nirzon-islam/omega-fca": "0.2.3-beta.2" }
+    }));
+    const tried = [];
+    assert.throws(() => loadFcaProvider({}, name => {
+      tried.push(name);
       const error = new Error("missing");
       error.code = "MODULE_NOT_FOUND";
       throw error;
-    }
-    if (name === "@eryxenx/fca") return login;
-    throw new Error("should not reach this provider");
-  });
-
-  assert.deepEqual(tried, ["@nirzon-islam/omega-fca", "@eryxenx/fca"]);
-  assert.equal(selected.login, login);
-  assert.equal(selected.packageName, "@eryxenx/fca");
-  assert.equal(selected.provider, "eryxenx");
-  assert.equal(selected.supportsE2EE, false);
+    }, {}, root), /No supported FCA provider is installed/);
+    assert.deepEqual(tried, ["@nirzon-islam/omega-fca"]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("explicit config provider takes priority and does not fall back", () => {
@@ -50,17 +48,19 @@ test("supports CommonJS, default, and named login exports", () => {
   }
 });
 
-test("does not load arbitrary dependencies and reports a clear missing-provider error", () => {
-  const tried = [];
-  assert.throws(() => loadFcaProvider({}, name => {
-    tried.push(name);
-    throw new Error("missing");
-  }), /No supported FCA provider is installed/);
-  assert.deepEqual(tried, [
-    "@nirzon-islam/omega-fca",
-    "@eryxenx/fca",
-    "fca-unofficial"
-  ]);
+test("does not load arbitrary or legacy dependencies when no FCA is declared", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "omega-fca-no-dependency-"));
+  try {
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ dependencies: {} }));
+    const tried = [];
+    assert.throws(() => loadFcaProvider({}, name => {
+      tried.push(name);
+      throw new Error("missing");
+    }, {}, root), /No supported FCA provider is installed/);
+    assert.deepEqual(tried, ["@nirzon-islam/omega-fca"]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("rejects unknown explicitly configured package names", () => {
