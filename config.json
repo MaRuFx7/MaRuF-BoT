@@ -12,7 +12,7 @@
   "language": "en",
   "nickNameBot": "Kotha koile id uramu!💋",
   "prefix": "!",
-  "enableTypingIndicator": false,
+  "enableTypingIndicator": true,
   "humanizer": {
     "enable": false,
     "delayMs": 3000,
