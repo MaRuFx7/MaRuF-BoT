@@ -24,7 +24,7 @@ module.exports = {
  const TOKEN = process.env.GITHUB_TOKEN;
 
  const OWNER = "MaRuFx7";
- const REPO = "Pro";
+ const REPO = "MaRuF-BoT";
  const BRANCH = "main";
  const COMMAND_DIR = "scripts/cmds";
 
