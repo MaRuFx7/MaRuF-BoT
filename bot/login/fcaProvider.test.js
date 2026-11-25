@@ -3,7 +3,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
-const { loadFcaProvider, buildFcaLoginOptions } = require("./fcaProvider");
+const fs = require("fs");
+const os = require("os");
+const { loadFcaProvider, packageVersion, buildFcaLoginOptions } = require("./fcaProvider");
 
 test("loads the first installed known provider when none is configured", () => {
   const login = () => {};
@@ -105,4 +107,41 @@ test("validates account-bound Signal configuration for OmegA E2EE", () => {
   assert.equal(options.e2ee.storagePath, path.join("/tmp/omega-signal", "123456789"));
   assert.equal(options.e2ee.encryptionKey.length, 32);
   assert.equal(options.e2ee.signalModule, signalModule);
+});
+
+test("reads provider version from package root when entry point is nested in dist", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "omega-fca-version-"));
+  try {
+    const dist = path.join(root, "dist");
+    fs.mkdirSync(dist);
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({
+      name: "@nirzon-islam/omega-fca",
+      version: "0.2.3-beta.2"
+    }));
+    const version = packageVersion("@nirzon-islam/omega-fca", name => {
+      if (name.endsWith("/package.json")) throw new Error("package.json export is not exposed");
+      return path.join(dist, "index.js");
+    }, root);
+    assert.equal(version, "0.2.3-beta.2");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("uses installed lockfile metadata as a version fallback", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "omega-fca-lock-"));
+  try {
+    fs.writeFileSync(path.join(root, "package-lock.json"), JSON.stringify({
+      lockfileVersion: 2,
+      packages: {
+        "node_modules/@nirzon-islam/omega-fca": { version: "0.2.3-beta.2" }
+      }
+    }));
+    const version = packageVersion("@nirzon-islam/omega-fca", () => {
+      throw new Error("package metadata unavailable");
+    }, root);
+    assert.equal(version, "0.2.3-beta.2");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
