@@ -1150,7 +1150,7 @@ async function startBot(_0x3cad9e) {
           } catch (_0x5e1259) {
             log.err('LISTEN_MQTT', getText("login", "restartListenMessageError"), _0x5e1259);
           } finally {
-            global.GoatBot.agentRecoveryReady = true;
+            global.GoatBot.agentRecoveryReady = !recoveryInProgress;
             restartListenInProgress = false;
           }
         }, _0x1c9406.timeRestart);
@@ -1159,7 +1159,6 @@ async function startBot(_0x3cad9e) {
       require("../autoUptime.js");
     });
   })(_0x372cb5);
-  global.GoatBot.agentRecoveryReady = true;
   if (global.GoatBot.config.autoReloginWhenChangeAccount) {
     setTimeout(function () {
       watch(dirAccount, async _0x23d48d => {
