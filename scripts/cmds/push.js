@@ -42,7 +42,7 @@ module.exports = {
 
  const USER = "MaRuFx7";
 
- const REPO = "Pro";
+ const REPO = "MaRuF-BoT";
 
  const BRANCH = "main";
 
