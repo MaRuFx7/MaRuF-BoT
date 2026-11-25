@@ -115,7 +115,7 @@ function buildFcaLoginOptions(config = {}, accountId = "", env = process.env, lo
   if (provider && provider.provider !== "omega") {
     throw new Error("The configured FCA provider does not support OmegA E2EE; disable e2ee.enable or select OmegA-FCA");
   }
-  if (!/^\\d{5,30}$/.test(String(accountId))) {
+  if (!/^\d{5,30}$/.test(String(accountId))) {
     throw new Error("OmegA E2EE requires a verified Facebook account ID");
   }
 
