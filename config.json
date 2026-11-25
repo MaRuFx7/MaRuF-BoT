@@ -6,31 +6,25 @@
     "i_user": "",
     "proxy": null,
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
-    "intervalGetNewCookie": 1440,
-    "notes": "Automatically retrieves new cookies every x minutes. Recommended: 1440 (1 day)."
+    "intervalGetNewCookie": 1440
   },
   "antiInbox": false,
   "language": "en",
-  "notesLanguage": "change language using ISO 639-1 code",
   "nickNameBot": "Kotha koile id uramu!💋",
   "prefix": "!",
   "enableTypingIndicator": true,
-  "notesTypingIndicator": "true = show 'is typing...' for the humanizer delay before replying | false = reply instantly, no typing shown",
   "humanizer": {
     "enable": true,
     "delayMs": 3000,
     "cooldownMs": 5500,
     "maxPerMinute": 20,
-    "perThread": true,
-    "notes": "delayMs = fixed delay in ms or [min, max] random delay. cooldownMs = minimum gap between accepted commands. maxPerMinute = accepted-command cap per thread when perThread=true, or global when false. Set enable=false to disable delay and humanizer typing."
+    "perThread": true
   },
   "noPrefix": {
-    "enable": true,
-    "notes": "true = only bot admins can use commands without prefix | false = everyone must use prefix"
+    "enable": true
   },
   "e2ee": {
-    "enable": false,
-    "notes": "true = connect E2EE messaging layer on startup | false = skip E2EE entirely, MQTT only"
+    "enable": false
   },
   "adminOnly": {
     "enable": false,
@@ -46,28 +40,24 @@
     "emojis": [
       "😡",
       "😠"
-    ],
-    "notes": "If enable = true, bot will unsend any message reacted with these emojis. If onlyAdmin = true, only adminBot IDs can trigger it."
+    ]
   },
   "whiteListMode": {
     "enable": false,
     "whiteListIds": [
       "",
       ""
-    ],
-    "notes": "If enabled, only IDs in whiteListIds can use the bot."
+    ]
   },
   "whiteListModeThread": {
     "enable": false,
-    "whiteListThreadIds": [],
-    "notes": "If enabled, only threads in whiteListThreadIds can use the bot."
+    "whiteListThreadIds": []
   },
   "database": {
     "type": "sqlite",
     "uriMongodb": "mongodb+srv://eryxenxdb:eryxenxdbgoatv2@cluster0.523a3n0.mongodb.net/?appName=Cluster0",
     "autoSyncWhenStart": false,
-    "autoRefreshThreadInfoFirstTime": true,
-    "notes": "Recommended using 'mongodb' or 'sqlite'."
+    "autoRefreshThreadInfoFirstTime": true
   },
   "timeZone": "Asia/Dhaka",
   "pastebinApiKey": "pdre70erDVUL39l2PsiyH8tag9nfJFUP",
@@ -99,20 +89,17 @@
     }
   },
   "autoRestart": {
-    "time": null,
-    "notes": "Example: 60000 (1min), 3600000 (1hr), 0 0 * * * (daily)."
+    "time": null
   },
   "autoUptime": {
     "enable": false,
     "timeInterval": 180,
-    "url": "",
-    "notes": "Time in seconds. Recommended for uptime monitors."
+    "url": ""
   },
   "autoLoadScripts": {
     "enable": false,
     "ignoreCmds": "",
-    "ignoreEvents": "",
-    "notes": "Automatically reloads scripts if edited."
+    "ignoreEvents": ""
   },
   "autoRefreshFbstate": true,
   "autoReloginWhenChangeAccount": false,
@@ -121,11 +108,9 @@
     "enable": false,
     "timeRestart": 3600000,
     "delayAfterStopListening": 2000,
-    "logNoti": true,
-    "notes": "Restart listener every 1 hour."
+    "logNoti": true
   },
   "notiWhenListenMqttError": {
-    "notes": "Notification settings when MQTT stops listening.",
     "gmail": {
       "enable": false,
       "emailGetNoti": ""
@@ -169,7 +154,6 @@
     "selfListen": false,
     "selfListenEvent": true,
     "autoMarkDelivery": false,
-    "autoReconnect": true,
-    "notes": "Docs: https://github.com/ntkhang03/fb-chat-api/blob/master/DOCS.md#apisetoptionsoptions"
+    "autoReconnect": true
   }
 }
