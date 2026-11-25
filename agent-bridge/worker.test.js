@@ -63,7 +63,7 @@ test("recovery worker can switch to a different target Bot ID without current-ID
     async reportRecoveryResult(payload) { calls.push(["result", payload]); }
   };
   let received;
-  const worker = createWorker({ client, execute: async () => null, recoverSession: () => async payload => { received = payload; return { state: "online" }; } });
+  const worker = createWorker({ client, execute: async () => null, recoverSession: () => async payload => { received = payload; return { state: "online" }; }, isRecoveryReady: () => true });
   try {
     const result = await worker.pollRecovery();
     assert.equal(result.success, true);
@@ -93,11 +93,37 @@ test("worker reports Facebook checkpoints as checkpoint, not generic error", asy
   };
   const worker = createWorker({
     client,
-    recoverSession: () => async () => { throw new Error("Facebook checkpoint requires manual completion"); }
+    recoverSession: () => async () => { throw new Error("Facebook checkpoint requires manual completion"); },
+    isRecoveryReady: () => true
   });
   const result = await worker.pollRecovery();
   assert.equal(result.success, false);
   assert.equal(result.state, "checkpoint");
   assert.equal(calls.filter(item => item[0] === "progress").at(-1)[1].state, "checkpoint");
   assert.equal(calls.find(item => item[0] === "result")[1].state, "checkpoint");
+});
+
+
+test("recovery polling waits until the normal GoatBot startup is ready", async () => {
+  const previous = global.GoatBot;
+  global.GoatBot = { agentRecoveryReady: false };
+  let claims = 0;
+  const client = {
+    async getQueue() { return { success: true, tasks: [] }; },
+    async claim() { throw new Error("unused"); },
+    async reportResult() { return { success: true }; },
+    async claimRecovery() { claims++; return { success: true, recovery: null }; },
+    async reportRecoveryProgress() {},
+    async reportRecoveryResult() {}
+  };
+  const worker = createWorker({ client });
+  try {
+    assert.deepEqual(await worker.pollRecovery(), { skipped: true, reason: "bot_starting" });
+    assert.equal(claims, 0);
+    global.GoatBot.agentRecoveryReady = true;
+    assert.deepEqual(await worker.pollRecovery(), { skipped: true, reason: "no_pending_recovery" });
+    assert.equal(claims, 1);
+  } finally {
+    if (previous === undefined) delete global.GoatBot; else global.GoatBot = previous;
+  }
 });
