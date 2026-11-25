@@ -170,6 +170,7 @@
     "logLevel": "error",
     "selfListen": false,
     "selfListenEvent": true,
+    "autoMarkRead": true,
     "autoMarkDelivery": false,
     "autoReconnect": true,
     "notes": "Docs: https://github.com/ntkhang03/fb-chat-api/blob/master/DOCS.md#apisetoptionsoptions"
