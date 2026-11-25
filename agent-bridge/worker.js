@@ -4,7 +4,7 @@ const { executeApprovedAction } = require("./executor");
 
 const MAX_RESULT_CHARS = 600 * 1024;
 
-function createWorker({ client, execute = executeApprovedAction, recoverSession = () => global.GoatBot && global.GoatBot.recoverFacebookSession }) {
+function createWorker({ client, execute = executeApprovedAction, recoverSession = () => global.GoatBot && global.GoatBot.recoverFacebookSession, isRecoveryReady = () => global.GoatBot?.agentRecoveryReady === true }) {
   if (!client || typeof client.getQueue !== "function" ||
       typeof client.claim !== "function" ||
       typeof client.reportResult !== "function" ||
@@ -51,6 +51,9 @@ function createWorker({ client, execute = executeApprovedAction, recoverSession 
   // Claim the next owner-approved account switch, regardless of the worker's current Bot ID.
   let recoveryRunning = false;
   async function pollRecovery() {
+    // Do not start a second FCA login while the normal GoatBot startup is still
+    // authenticating or creating its first MQTT listener.
+    if (!isRecoveryReady()) return { skipped: true, reason: "bot_starting" };
     if (recoveryRunning) return { skipped: true, reason: "recovery_busy" };
     const handler = recoverSession();
     if (typeof handler !== "function" || typeof client.claimRecovery !== "function" ||
