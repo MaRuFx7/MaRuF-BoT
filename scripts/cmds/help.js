@@ -1,6 +1,3 @@
-"use strict";
-
-
 const { commands } = global.GoatBot;
 
 
@@ -28,11 +25,7 @@ module.exports = {
 
 
 	onStart: async function ({ api, event, message, args, role, threadsData }) {
-
-		api.setMessageReaction("🔥", event.messageID, () => {}, true);
-
-
-		const botName = global.GoatBot.config.nickNameBot || "—͞𝐌ꫝʀᴜꜰ 🫠🌸";
+const botName = global.GoatBot.config.nickNameBot || "—͞𝐌ꫝʀᴜꜰ 🫠🌸";
 
 		const prefix = global.GoatBot?.config?.prefix || "!";
 
