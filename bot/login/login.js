@@ -557,6 +557,9 @@ function stopListening(_0x14a2f7) {
   });
 }
 async function startBot(_0x3cad9e) {
+  // Hold Agent recovery until this login attempt either fails safely or owns
+  // the active MQTT listener. This prevents two FCA sessions racing at boot.
+  global.GoatBot.agentRecoveryReady = false;
   console.log(colors.hex("#f5ab00")(createLine("START LOGGING IN", true)));
   const _0x3b1314 = require("../../package.json").version;
   if (global.GoatBot.Listening) {
@@ -568,6 +571,7 @@ async function startBot(_0x3cad9e) {
     fcaProvider = loadFcaProvider(global.GoatBot.config);
   } catch (providerError) {
     global.statusAccountBot = "login failed";
+    global.GoatBot.agentRecoveryReady = true;
     log.err("FCA", providerError.message || providerError);
     return;
   }
@@ -581,6 +585,7 @@ async function startBot(_0x3cad9e) {
     _0x372cb5 = secureSession.validateAppState(_0x11ae53, String(storedUid || ""));
     log.success("APPSTATE", "Appstate structure and account identity validated.");
   } catch {
+    global.GoatBot.agentRecoveryReady = true;
     return log.warn('APPSTATE', "Appstate Cookie Not Found.");
   }
   changeFbStateByCode = true;
@@ -605,6 +610,7 @@ async function startBot(_0x3cad9e) {
       providerLoginOptions = buildFcaLoginOptions(global.GoatBot.config, String(storedUid || ""), process.env, require, fcaProvider);
     } catch (optionError) {
       global.statusAccountBot = "login failed";
+      global.GoatBot.agentRecoveryReady = true;
       log.err("FCA OPTIONS", optionError.message || optionError);
       return;
     }
@@ -612,6 +618,7 @@ async function startBot(_0x3cad9e) {
       'appState': _0x812929
     }, providerLoginOptions, async function (_0x3f689f, _0x4d5048) {
       if (_0x3f689f) {
+        global.GoatBot.agentRecoveryReady = true;
         // Keep the process and Agent Bridge alive so a fresh account session
         // can be submitted without restarting or losing the recovery worker.
         global.statusAccountBot = "can't login";
@@ -862,6 +869,7 @@ async function startBot(_0x3cad9e) {
               // can start the next login attempt.
               try { _apiOverride.stopSessionGuard?.(); } catch {}
               try { _apiOverride.stopListening?.(() => {}); } catch {}
+              global.GoatBot.agentRecoveryReady = true;
             }
             if (global.GoatBot.config.autoRestartWhenListenMqttError && !definitiveAuthFailure) {
               process.exit(0x2);
@@ -962,6 +970,7 @@ async function startBot(_0x3cad9e) {
         if (recoveryInProgress) throw new Error("A Facebook recovery is already running");
         if (restartListenInProgress) throw new Error("MQTT listener restart is in progress; retry account recovery shortly");
         recoveryInProgress = true;
+        global.GoatBot.agentRecoveryReady = false;
         let candidateApi;
         let candidateListener;
         const oldApi = _0x4d5048;
@@ -1075,11 +1084,14 @@ async function startBot(_0x3cad9e) {
           throw new Error(message);
         } finally {
           recoveryInProgress = false;
+          global.GoatBot.agentRecoveryReady = true;
         }
       };
       await stopListening();
       global.GoatBot.Listening = _0x4d5048.listenMqtt(_0xb703d8());
       global.GoatBot.callBackListen = _0x290401;
+      global.GoatBot.agentRecoveryReady = true;
+      log.info("AGENT BRIDGE", "Session recovery enabled after initial MQTT listener setup");
       // The humanizer instance is created inside listenMqtt, so sync the
       // current config onto it now (and after every listener restart below).
       applyHumanizerToApi(_0x4d5048, global.GoatBot.config);
@@ -1125,16 +1137,20 @@ async function startBot(_0x3cad9e) {
             return log.warn("LISTEN_MQTT", getText("login", 'stopRestartListenMessage'));
           }
           restartListenInProgress = true;
+          global.GoatBot.agentRecoveryReady = false;
           try {
+            log.info("LISTEN_MQTT", "Stopping listener for scheduled refresh");
             await stopListening();
             await sleep(0x3e8);
             if (recoveryInProgress) return;
             global.GoatBot.Listening = _0x4d5048.listenMqtt(_0xb703d8());
             applyHumanizerToApi(_0x4d5048, global.GoatBot.config);
+            global.GoatBot.agentRecoveryReady = true;
             log.info('LISTEN_MQTT', getText('login', 'restartListenMessage2'));
           } catch (_0x5e1259) {
             log.err('LISTEN_MQTT', getText("login", "restartListenMessageError"), _0x5e1259);
           } finally {
+            global.GoatBot.agentRecoveryReady = true;
             restartListenInProgress = false;
           }
         }, _0x1c9406.timeRestart);
@@ -1143,6 +1159,7 @@ async function startBot(_0x3cad9e) {
       require("../autoUptime.js");
     });
   })(_0x372cb5);
+  global.GoatBot.agentRecoveryReady = true;
   if (global.GoatBot.config.autoReloginWhenChangeAccount) {
     setTimeout(function () {
       watch(dirAccount, async _0x23d48d => {
