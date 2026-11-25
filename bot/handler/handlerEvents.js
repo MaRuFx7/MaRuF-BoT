@@ -386,13 +386,17 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 				createMessageSyntaxError(commandName);
 				const getText2 = createGetText2(langCode, `${process.cwd()}/languages/cmds/${langCode}.js`, prefix, command);
 				let stopTyping = null;
+				let typingStarted = false;
 				if (config.enableTypingIndicator === true && typeof api.sendTypingIndicator === "function") {
 					try {
-						const typing = api.sendTypingIndicator(threadID);
+						const typing = api.sendTypingIndicator(threadID, true);
 						if (typeof typing === "function")
 							stopTyping = typing;
 						else if (typing && typeof typing.end === "function")
 							stopTyping = () => typing.end();
+						typingStarted = true;
+						if (typing && typeof typing.then === "function")
+							await typing;
 					} catch (error) {
 						log.warn("TYPING", "Could not start typing indicator", error);
 					}
@@ -406,12 +410,13 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 						removeCommandNameFromBody
 					});
 				} finally {
-					if (stopTyping) {
-						try {
-							stopTyping();
-						} catch (error) {
-							log.warn("TYPING", "Could not stop typing indicator", error);
-						}
+					try {
+						if (stopTyping)
+							await stopTyping();
+						else if (typingStarted)
+							await api.sendTypingIndicator(threadID, false);
+					} catch (error) {
+						log.warn("TYPING", "Could not stop typing indicator", error);
 					}
 				}
 				timestamps[senderID] = dateNow;
