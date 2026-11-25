@@ -10,9 +10,11 @@ test("bootstrap recovery handler can be registered at process startup", () => {
   assert.equal(typeof recovery.bootstrapFacebookLogin, "function");
 });
 
-test("bootstrap recovery uses the shared OmegA-FCA provider", () => {
+test("bootstrap recovery uses the shared provider loader and provider-specific login options", () => {
   const source = fs.readFileSync(path.join(__dirname, "bootstrapRecovery.js"), "utf8");
   assert.equal(source.includes('require("../bot/login/fcaProvider")'), true);
   assert.equal(source.includes("loadFcaProvider(config)"), true);
-  assert.equal(source.includes("buildFcaLoginOptions(config, botId)"), true);
+  assert.equal(source.includes("buildFcaLoginOptions(config, botId, process.env, require, provider)"), true);
+  assert.equal(source.includes("const { login } = provider"), true);
+  assert.equal(source.includes('require("@eryxenx/fca")'), false);
 });
