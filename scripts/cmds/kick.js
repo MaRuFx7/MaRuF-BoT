@@ -1,156 +1,56 @@
-
 module.exports = {
-	config: {
-		name: "kick",
-		version: "1.5.1",
-		author: "NirZon",
-		countDown: 5,
-		role: 1,
-		description: {
-			en: "Kick member out of chat box fixed"
-		},
-		category: "box chat",
-		guide: {
-			en: "{pn} @tags or reply to kick"
-		}
-	},
+ config: {
+ name: "kick",
+ version: "1.1",
+ author: "—͞𝐏ʀɪᴍᴇ́",
+ countDown: 5,
+ role: 1,
+ shortDescription: "Kick user from group",
+ longDescription: "Kick user by reply, mention or uid",
+ category: "group",
+ guide: "{pn} <uid/reply/mention>",
+ aliases: ["remove"]
+ },
 
-	langs: {
-		en: {
-			needAdmin: "❌ Bot is not admin. Please make the bot an admin first.",
-			checkFailed: "❌ Could not verify bot admin status: %1",
-			noUser: "⚠️ Please mention or reply to a member.",
-			success: "✅ Successfully removed: %1",
-			failed: "❌ Failed to remove %1: %2"
-		},
-		bn: {
-			needAdmin: "❌ Bot admin e nei! Age bot ke admin banan.",
-			checkFailed: "❌ Bot-er admin status check kora jayni: %1",
-			noUser: "⚠️ Kake remove korte chan mention ba reply korun.",
-			success: "✅ Successfully remove kora hoyeche: %1",
-			failed: "❌ Remove kora jayni %1: %2"
-		}
-	},
+ onStart: async function ({ api, event, args }) {
+ const { threadID, messageID, mentions, messageReply, senderID } = event;
 
-	onStart: async function ({
-		message,
-		event,
-		threadsData,
-		api,
-		getLang
-	}) {
-		const threadID = event.threadID;
-		const botID = String(api.getCurrentUserID());
+ let targetID;
+ if (messageReply) {
+ targetID = messageReply.senderID;
+ } else if (Object.keys(mentions).length > 0) {
+ targetID = Object.keys(mentions)[0];
+ } else if (args[0]) {
+ targetID = args[0].replace(/[^0-9]/g, "");
+ } else {
+ return api.sendMessage("Use: kick <uid / mention / reply>", threadID, messageID);
+ }
 
-		// 1. Fetch live group information
-		let threadInfo;
+ if (!targetID) return api.sendMessage("Invalid UID", threadID, messageID);
+ if (targetID == api.getCurrentUserID()) return api.sendMessage("Can't kick bot itself", threadID, messageID);
+ if (targetID == senderID) return api.sendMessage("You can't kick yourself", threadID, messageID);
 
-		try {
-			threadInfo = await api.getThreadInfo(threadID);
+ try {
+ const threadInfo = await api.getThreadInfo(threadID);
+ const adminIDs = threadInfo.adminIDs.map(a => a.id);
+ const botID = api.getCurrentUserID();
 
-			if (!threadInfo || !Array.isArray(threadInfo.adminIDs)) {
-				throw new Error("Invalid admin information received");
-			}
-		}
-		catch (err) {
-			console.error("[Kick] Admin check error:", err);
+ if (!adminIDs.includes(botID)) {
+ return api.sendMessage("❌ Bot is not group admin, can't kick", threadID, messageID);
+ }
 
-			return message.reply(
-				getLang("checkFailed", err.message || "Unknown error")
-			);
-		}
+ if (!adminIDs.includes(senderID)) {
+ return api.sendMessage("❌ Only group admin can use this command", threadID, messageID);
+ }
 
-		// 2. Normalize admin IDs
-		const adminIDs = threadInfo.adminIDs
-			.map(admin => {
-				if (typeof admin === "object" && admin !== null) {
-					return String(
-						admin.id ??
-						admin.userID ??
-						admin.uid ??
-						""
-					);
-				}
+ if (adminIDs.includes(targetID)) {
+ return api.sendMessage("❌ Can't kick another group admin", threadID, messageID);
+ }
 
-				return String(admin);
-			})
-			.filter(Boolean);
-
-		console.log("[Kick] Bot ID:", botID);
-		console.log("[Kick] Live Admin IDs:", adminIDs);
-
-		// 3. Stop if bot is not admin
-		if (!adminIDs.includes(botID)) {
-			return message.reply(getLang("needAdmin"));
-		}
-
-		// 4. Get target members
-		let targetIDs = [];
-
-		if (event.messageReply) {
-			targetIDs = [String(event.messageReply.senderID)];
-		}
-		else {
-			targetIDs = Object.keys(event.mentions || {});
-		}
-
-		targetIDs = [...new Set(targetIDs)];
-
-		if (!targetIDs.length) {
-			return message.reply(getLang("noUser"));
-		}
-
-		// 5. Remove members
-		let successCount = 0;
-
-		for (const uid of targetIDs) {
-			try {
-				await api.removeUserFromGroup(uid, threadID);
-				successCount++;
-
-				await message.reply(
-					getLang("success", uid)
-				);
-			}
-			catch (err) {
-				console.error(
-					"[Kick] Remove failed:",
-					uid,
-					err
-				);
-
-				await message.reply(
-					getLang(
-						"failed",
-						uid,
-						err.message || "Unknown error"
-					)
-				);
-			}
-		}
-
-		// 6. Refresh group cache after successful removal
-		if (successCount > 0) {
-			try {
-				const freshInfo = await api.getThreadInfo(threadID);
-
-				if (freshInfo) {
-					await threadsData.refreshInfo(
-						threadID,
-						freshInfo
-					);
-				}
-
-				console.log(
-					"[Kick] Thread information refreshed."
-				);
-			}
-			catch (err) {
-				console.error(
-					"[Kick] Refresh failed:",
-					err
-				);
-			}
-		}
-	}
+ await api.removeUserFromGroup(targetID, threadID);
+ return api.sendMessage(`Kicked ${targetID} from group`, threadID, messageID);
+ } catch (e) {
+ return api.sendMessage(`Failed to kick: ${e.message}`, threadID, messageID);
+ }
+ }
 };

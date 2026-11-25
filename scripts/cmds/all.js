@@ -1,42 +1,30 @@
 module.exports = {
-	config: {
-		name: "all",
-		version: "1.2.1",
-		author: "NTKhang",
-		countDown: 5,
-		role: 1,
-		description: {
-			vi: "Tag tất cả thành viên trong nhóm chat của bạn",
-			en: "Tag all members in your group chat"
-		},
-		category: "box chat",
-		guide: {
-			vi: "   {pn} [nội dung | để trống]",
-			en: "   {pn} [content | empty]"
-		}
-	},
+ config: {
+ name: "all",
+ version: "1.0",
+ author: "—͞𝐏ʀɪᴍᴇ́",
+ role: 0,
+ category: "group",
+ guide: "{pn}"
+ },
 
-	onStart: async function ({ message, event, args }) {
-		const { participantIDs } = event;
-		const lengthAllUser = participantIDs.length;
-		const mentions = [];
-		let body = args.join(" ") || "@all";
-		let bodyLength = body.length;
-		let i = 0;
-		for (const uid of participantIDs) {
-			let fromIndex = 0;
-			if (bodyLength < lengthAllUser) {
-				body += body[bodyLength - 1];
-				bodyLength++;
-			}
-			if (body.slice(0, i).lastIndexOf(body[i]) != -1)
-				fromIndex = i;
-			mentions.push({
-				tag: body[i],
-				id: uid, fromIndex
-			});
-			i++;
-		}
-		message.reply({ body, mentions });
-	}
+ onStart: async function ({ api, event }) {
+ const { threadID, messageID } = event;
+ const info = await api.getThreadInfo(threadID);
+ const participants = info.participantIDs;
+
+ const count = participants.length;
+ let body = "a" + "l".repeat(count);
+
+ const mentions = [];
+ for (let i = 0; i < count; i++) {
+ mentions.push({
+ tag: "l",
+ id: participants[i],
+ fromIndex: 1 + i
+ });
+ }
+
+ return api.sendMessage({ body, mentions }, threadID, messageID);
+ }
 };

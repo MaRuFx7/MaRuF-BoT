@@ -3,63 +3,63 @@ const axios = require("axios");
 const FF_API = "https://eryxenx.agi.bd/api/ffinfo";
 
 module.exports = {
-  config: {
-    name: "ffinfo",
-    aliases: ["freefireinfo", "ffstats"],
-    version: "2.4.0",
-    author: "EryXenX",
-    role: 0,
-    premium: false,
-    description: "Show complete Free Fire player info with styled output",
-    category: "game",
-    guide: {
-      en: "{p}ffinfo <uid>"
-    }
-  },
+ config: {
+ name: "ffinfo",
+ aliases: ["freefireinfo", "ffstats"],
+ version: "2.4.0",
+ author: "EryXenX",
+ role: 0,
+ premium: false,
+ description: "Show complete Free Fire player info with styled output",
+ category: "game",
+ guide: {
+ en: "{p}ffinfo <uid>"
+ }
+ },
 
-  onStart: async function ({ api, event, args }) {
-    try {
-      const uid = args[0];
-      if (!uid) {
-        return api.sendMessage(
-          "⚠️ Please provide a Free Fire UID\n📌 Example: ffinfo 3060644273",
-          event.threadID,
-          event.messageID
-        );
-      }
+ onStart: async function ({ api, event, args }) {
+ try {
+ const uid = args[0];
+ if (!uid) {
+ return api.sendMessage(
+ "⚠️ Please provide a Free Fire UID\n📌 Example: ffinfo 3060644273",
+ event.threadID,
+ event.messageID
+ );
+ }
 
-      const wait = await api.sendMessage(
-        "⏳ Fetching Free Fire player info...",
-        event.threadID
-      );
+ const wait = await api.sendMessage(
+ "⏳ Fetching Free Fire player info...",
+ event.threadID
+ );
 
-      const res = await axios.get(FF_API, {
-        params: { uid, region: args[1] || undefined },
-        timeout: 90000
-      });
-      const data = res.data;
+ const res = await axios.get(FF_API, {
+ params: { uid, region: args[1] || undefined },
+ timeout: 90000
+ });
+ const data = res.data;
 
-      if (!data || !data.basicInfo) {
-        return api.editMessage(
-          "❌ Failed to fetch player data. UID may be invalid.",
-          wait.messageID
-        );
-      }
+ if (!data || !data.basicInfo) {
+ return api.editMessage(
+ "❌ Failed to fetch player data. UID may be invalid.",
+ wait.messageID
+ );
+ }
 
-      const b = data.basicInfo;
-      const clan = data.clanBasicInfo || {};
-      const pet = data.petInfo || {};
-      const social = data.socialInfo || {};
-      const credit = data.creditScoreInfo || {};
-      const cap = data.captainBasicInfo || {};
+ const b = data.basicInfo;
+ const clan = data.clanBasicInfo || {};
+ const pet = data.petInfo || {};
+ const social = data.socialInfo || {};
+ const credit = data.creditScoreInfo || {};
+ const cap = data.captainBasicInfo || {};
 
-      const fmtDate = (ts) =>
-        ts ? new Date(ts * 1000).toLocaleDateString("en-GB") : "N/A";
-      const enumName = (v, prefix) =>
-        v === null || v === undefined ? "N/A" : String(v).replace(prefix, "");
-      const sig = social.signature || b.signature || "";
+ const fmtDate = (ts) =>
+ ts ? new Date(ts * 1000).toLocaleDateString("en-GB") : "N/A";
+ const enumName = (v, prefix) =>
+ v === null || v === undefined ? "N/A" : String(v).replace(prefix, "");
+ const sig = social.signature || b.signature || "";
 
-      const msg = `
+ const msg = `
 🎮 Free Fire Player Info
 ━━━━━━━━━━━━━━━━━━
 👤 Name: ${b.nickname || "N/A"}
@@ -117,10 +117,10 @@ ${sig ? sig.replace(/\[B]|\[C]|\[ff[0-9a-f]+]/gi, "") : "None"}
 ✨ Powered by EryXenX
 `;
 
-      await api.editMessage(msg, wait.messageID);
-    } catch (err) {
-      const reason = err.response?.data?.error || err.message;
-      api.sendMessage(`❌ Error: ${reason}`, event.threadID, event.messageID);
-    }
-  }
+ await api.editMessage(msg, wait.messageID);
+ } catch (err) {
+ const reason = err.response?.data?.error || err.message;
+ api.sendMessage(`❌ Error: ${reason}`, event.threadID, event.messageID);
+ }
+ }
 };

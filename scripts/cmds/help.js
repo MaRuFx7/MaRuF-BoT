@@ -1,259 +1,467 @@
+"use strict";
 
-const fs = require("fs-extra");
-const path = require("path");
-const https = require("https");
+
+const { commands } = global.GoatBot;
+
 
 module.exports = {
-  config: {
-    name: "help",
-    aliases: ["menu", "commands"],
-    version: "2.0.0",
-    author: "NirZon",
-    shortDescription: "Show all commands smartly",
-    longDescription: "Show all commands in stylish UI",
-    category: "system",
-    guide: "{pn} [command name]"
-  },
 
-  onStart: async function ({ message, args, prefix }) {
-    const allCommands = global.GoatBot.commands;
+	config: {
 
-    if (!allCommands || typeof allCommands.values !== "function") {
-      return message.reply("❌ Command list is not available!");
-    }
+		name: "help",
 
-    // Fancy font
-    const fancyFont = (str) =>
-      String(str).replace(/[A-Za-z]/g, c => {
-        const map = {
-          A:"𝐀",B:"𝐁",C:"𝐂",D:"𝐃",E:"𝐄",F:"𝐅",G:"𝐆",H:"𝐇",
-          I:"𝐈",J:"𝐉",K:"𝐊",L:"𝐋",M:"𝐌",N:"𝐍",O:"𝐎",P:"𝐏",
-          Q:"𝐐",R:"𝐑",S:"𝐒",T:"𝐓",U:"𝐔",V:"𝐕",W:"𝐖",X:"𝐗",
-          Y:"𝐘",Z:"𝐙",
-          a:"𝐚",b:"𝐛",c:"𝐜",d:"𝐝",e:"𝐞",f:"𝐟",g:"𝐠",h:"𝐡",
-          i:"𝐢",j:"𝐣",k:"𝐤",l:"𝐥",m:"𝐦",n:"𝐧",o:"𝐨",p:"𝐩",
-          q:"𝐪",r:"𝐫",s:"𝐬",t:"𝐭",u:"𝐮",v:"𝐯",w:"𝐰",x:"𝐱",
-          y:"𝐲",z:"𝐳"
-        };
-        return map[c] || c;
-      });
+		version: "3.1.0",
 
-    const cleanCategoryName = text =>
-      text ? String(text).toLowerCase() : "others";
+		author: "—͞𝐏ʀɪᴍᴇ́",
 
-    // Individual command information
-    if (args[0]) {
-      const cmdName = args[0].toLowerCase();
+		countDown: 3,
 
-      const cmd =
-        allCommands.get(cmdName) ||
-        [...allCommands.values()].find(c =>
-          c.config.name?.toLowerCase() === cmdName ||
-          c.config.aliases?.some(alias =>
-            alias.toLowerCase() === cmdName
-          )
-        );
+		role: 0,
 
-      if (!cmd) {
-        return message.reply(
-`╭━━━〔 ❌ COMMAND NOT FOUND 〕━━━╮
-┃ ✦ Command : ${fancyFont(cmdName)}
-┃ ✦ Try     : ${prefix}help
-╰━━━━━━━━━━━━━━━━━━━━━━╯`
-        );
-      }
+		description: { en: "See all commands." },
 
-      const usage = typeof cmd.config.guide === "string"
-        ? cmd.config.guide.replace(/{pn}/g, prefix + cmd.config.name)
-        : `${prefix}${cmd.config.name}`;
+		category: "system",
 
-      const infoMsg =
-`╭━━━〔 🧩 COMMAND INFO 〕━━━╮
-┃ ✦ Name     : ${fancyFont(cmd.config.name)}
-┃ ✦ Aliases  : ${cmd.config.aliases?.join(", ") || "None"}
-┃ ✦ Category : ${fancyFont((cmd.config.category || "Others").toUpperCase())}
-┃ ✦ Version  : v${cmd.config.version || "1.0"}
-┃ ✦ Author   : ${cmd.config.author || "Unknown"}
-┃ ✦ Access   : ${Number(cmd.config.role || 0) > 0 ? "Admin Only 🔒" : "Everyone 🌐"}
-┣━━━━━━━━━━━━━━━━━━━━━━
-┃ 📝 DESCRIPTION
-┃ ${cmd.config.longDescription || cmd.config.shortDescription || "No description"}
-┣━━━━━━━━━━━━━━━━━━━━━━
-┃ 📖 USAGE
-┃ ${usage}
-╰━━━━━━━━━━━━━━━━━━━━━━╯`;
+		guide: { en: "{pn} [cmd]" }
 
-      return message.reply(infoMsg);
-    }
+	},
 
-    // Organize commands
-    const categories = {};
 
-    for (const [name, cmd] of allCommands) {
-      const cat = cleanCategoryName(cmd.config.category);
+	onStart: async function ({ api, event, message, args, role, threadsData }) {
 
-      if (!categories[cat]) {
-        categories[cat] = [];
-      }
+		api.setMessageReaction("🔥", event.messageID, () => {}, true);
 
-      categories[cat].push({
-        name,
-        locked: Number(cmd.config.role || 0) > 0
-      });
-    }
 
-    const categoryNames = Object.keys(categories).sort();
+		const botName = global.GoatBot.config.nickNameBot || "—͞𝐌ꫝʀᴜꜰ 🫠🌸";
 
-    let msg =
-`╔════════════════════╗
-║    ✦ 𝗕𝗢𝗧 𝗛𝗘𝗟𝗣 ✦
-╚════════════════════╝
+		const prefix = global.GoatBot?.config?.prefix || "!";
 
-╭━━━〔 📊 STATISTICS 〕━━━╮
-┃ ✦ 📦 Total Commands : ${allCommands.size}
-┃ ✦ 📂 Total Categories : ${categoryNames.length}
-┃ ✦ 🔰 Prefix : ${prefix}
-╰━━━━━━━━━━━━━━━━━━━━━━╯
-`;
 
-    // Double column alignment
-    const makeCommand = cmd =>
-      `⚙ ${fancyFont(cmd.name)}${cmd.locked ? " 🔒" : ""}`;
+		const threadData = await threadsData.get(event.threadID);
 
-    const figureSpace = "\u2007";
-    const columnWidth = 21;
 
-    for (const cat of categoryNames) {
-      const commands = categories[cat].sort((a, b) =>
-        a.name.localeCompare(b.name)
-      );
+		const langCode =
 
-      msg += `\n╭──〔 📂 ${fancyFont(cat.toUpperCase())} 〕──⦿\n`;
+			threadData?.data?.lang ||
 
-      for (let i = 0; i < commands.length; i += 2) {
-        const first = commands[i];
-        const second = commands[i + 1];
+			global.GoatBot?.config?.language ||
 
-        const left = makeCommand(first);
-        const right = second ? makeCommand(second) : "";
+			"en";
 
-        const padding = figureSpace.repeat(
-          Math.max(2, columnWidth - left.length)
-        );
 
-        msg += `┃ ${left}${padding}${right}\n`;
-      }
+		function getTextSafe(v) {
 
-      msg += `╰━━━━━━━━━━━━━━━━━━━━━━╯\n`;
-    }
+			if (!v) return "";
 
-    msg += `
-╭━━━〔 ℹ INFORMATION 〕━━━╮
-┃ ✦ 🔒 = Admin Only
-┃ ✦ 🌐 = Everyone
-┃ ✦ Use: ${prefix}help [command]
-┃ ✦ Owner: 𝗡𝗜𝗥𝗭𝗢𝗡
-╰━━━━━━━━━━━━━━━━━━━━━━╯
+			if (typeof v === "string") return v;
 
-✦ ━━━━━ 𝗡𝗜𝗥𝗭𝗢𝗡 𝗕𝗢𝗧 ━━━━━ ✦`;
+			if (typeof v === "object" && typeof v.en === "string") return v.en;
 
-    // Random GIF
-    const gifURLs = [
-      "https://i.imgur.com/Xw6JTfn.gif",
-      "https://i.imgur.com/mW0yjZb.gif",
-      "https://i.imgur.com/KQBcxOV.gif"
-    ];
+			return String(v);
 
-    const randomGifURL =
-      gifURLs[Math.floor(Math.random() * gifURLs.length)];
+		}
 
-    const gifFolder = path.join(__dirname, "cache");
 
-    try {
-      await fs.ensureDir(gifFolder);
+		function formatCategory(v) {
 
-      const gifName = path.basename(randomGifURL);
-      const gifPath = path.join(gifFolder, gifName);
+			let raw = getTextSafe(v) || "Uncategorized";
 
-      if (!await fs.pathExists(gifPath)) {
-        await downloadGif(randomGifURL, gifPath);
-      }
+			raw = raw.trim().toLowerCase();
 
-      return message.reply({
-        body: msg,
-        attachment: fs.createReadStream(gifPath)
-      });
+			return raw.replace(/[a-z]+/g, w =>
 
-    } catch (error) {
-      console.error("[HELP GIF ERROR]", error);
-      return message.reply(msg);
-    }
-  }
+				w.charAt(0).toUpperCase() + w.slice(1)
+
+			);
+
+		}
+
+
+		function findCommand(s) {
+
+			const name = String(s || "").toLowerCase();
+
+
+			for (const [, cmd] of commands) {
+
+				if (!cmd?.config) continue;
+
+
+				if (String(cmd.config.name).toLowerCase() === name)
+
+					return cmd;
+
+
+				const aliases = Array.isArray(cmd.config.aliases)
+
+					? cmd.config.aliases
+
+					: cmd.config.aliases
+
+						? [cmd.config.aliases]
+
+						: [];
+
+
+				if (
+
+					aliases.some(
+
+						a => String(a).toLowerCase() === name
+
+					)
+
+				) {
+
+					return cmd;
+
+				}
+
+			}
+
+
+			return null;
+
+		}
+
+
+		function canUse(c) {
+
+			if (!c?.config) return false;
+
+
+			const need =
+
+				typeof c.config.role === "number"
+
+					? c.config.role
+
+					: 0;
+
+
+			return role >= need;
+
+		}
+
+
+		function cmdFont(text) {
+
+			const map = {
+
+				a: "𝐚", b: "𝐛", c: "𝐜", d: "𝐝", e: "𝐞",
+
+				f: "𝐟", g: "𝐠", h: "𝐡", i: "𝐢", j: "𝐣",
+
+				k: "𝐤", l: "𝐥", m: "𝐦", n: "𝐧", o: "𝐨",
+
+				p: "𝐩", q: "𝐪", r: "𝐫", s: "𝐬", t: "𝐭",
+
+				u: "𝐮", v: "𝐯", w: "𝐰", x: "𝐱", y: "𝐲",
+
+				z: "𝐳",
+
+				A: "𝐀", B: "𝐁", C: "𝐂", D: "𝐃", E: "𝐄",
+
+				F: "𝐅", G: "𝐆", H: "𝐇", I: "𝐈", J: "𝐉",
+
+				K: "𝐊", L: "𝐋", M: "𝐌", N: "𝐍", O: "𝐎",
+
+				P: "𝐏", Q: "𝐐", R: "𝐑", S: "𝐒", T: "𝐓",
+
+				U: "𝐔", V: "𝐕", W: "𝐖", X: "𝐗", Y: "𝐘",
+
+				Z: "𝐙",
+
+				0: "𝟎", 1: "𝟏", 2: "𝟐", 3: "𝟑", 4: "𝟒",
+
+				5: "𝟓", 6: "𝟔", 7: "𝟕", 8: "𝟖", 9: "𝟗"
+
+			};
+
+
+			return text
+
+				.split("")
+
+				.map(ch => map[ch] || ch)
+
+				.join("");
+
+		}
+
+
+		function catFont(text) {
+
+			const map = {
+
+				a: "𝙖", b: "𝙗", c: "𝙘", d: "𝙙", e: "𝙚",
+
+				f: "𝙛", g: "𝙜", h: "𝙝", i: "𝙞", j: "𝙟",
+
+				k: "𝙠", l: "𝙡", m: "𝙢", n: "𝙣", o: "𝙤",
+
+				p: "𝙥", q: "𝙦", r: "𝙧", s: "𝙨", t: "𝙩",
+
+				u: "𝙪", v: "𝙫", w: "𝙬", x: "𝙭", y: "𝙮",
+
+				z: "𝙯",
+
+				A: "𝘼", B: "𝘽", C: "𝘾", D: "𝘿", E: "𝙀",
+
+				F: "𝙁", G: "𝙂", H: "𝙃", I: "𝙄", J: "𝙅",
+
+				K: "𝙆", L: "𝙇", M: "𝙈", N: "𝙉", O: "𝙊",
+
+				P: "𝙋", Q: "𝙌", R: "𝙍", S: "𝙎", T: "𝙏",
+
+				U: "𝙐", V: "𝙑", W: "𝙒", X: "𝙓", Y: "𝙔",
+
+				Z: "𝙕"
+
+			};
+
+
+			return text
+
+				.split("")
+
+				.map(c => map[c] || c)
+
+				.join("");
+
+		}
+
+
+		// DETAIL VIEW
+
+		if (args.length > 0) {
+
+			const command = findCommand(args[0]);
+
+
+			if (!command || !canUse(command)) {
+
+				return message.reply(
+
+					global.utils.getText(
+
+						{
+
+							lang: langCode,
+
+							head: "handlerEvents"
+
+						},
+
+						"commandNotFound",
+
+						args[0],
+
+						prefix
+
+					)
+
+				);
+
+			}
+
+
+			const c = command.config;
+
+
+			const aliases =
+
+				Array.isArray(c.aliases) && c.aliases.length > 0
+
+					? c.aliases.join(", ")
+
+					: "None";
+
+
+			return message.reply(
+
+				"╭━━━━━━━━━━━━━━━━━╮\n" +
+
+				`▸ 𝗡𝗮𝗺𝗲 : ${cmdFont(c.name)}\n` +
+
+				`▸ 𝗔𝗹𝗶𝗮𝘀 : ${cmdFont(aliases)}\n` +
+
+				`▸ 𝗔𝘂𝘁𝗵𝗼𝗿 : ${c.author}\n` +
+
+				`▸ 𝗩𝗲𝗿𝘀𝗶𝗼𝗻 : ${c.version}\n` +
+
+				`▸ 𝗖𝗮𝘁𝗲𝗴𝗼𝗿𝘆 : ${catFont(formatCategory(c.category))}\n` +
+
+				`▸ 𝗥𝗼𝗹𝗲 : ${c.role ?? 0}\n` +
+
+				`▸ 𝗗𝗲𝘀𝗰 : ${getTextSafe(c.description)}\n` +
+
+				`▸ 𝗚𝘂𝗶𝗱𝗲 : ${getTextSafe(c.guide)?.replace(
+
+					/{pn}/g,
+
+					prefix + c.name
+
+				) || "N/A"}\n` +
+
+				` 💎 ${prefix}help — Menu\n` +
+
+				"╰━━━━━━━━━━━━━━━━━╯"
+
+			);
+
+		}
+
+
+		// MENU VIEW
+
+		const categories = {};
+
+		const allCommands = new Set();
+
+
+		for (const [, command] of commands) {
+
+			if (!command?.config) continue;
+
+			if (!canUse(command)) continue;
+
+
+			const name = String(
+
+				command.config.name || ""
+
+			).trim();
+
+
+			if (!name) continue;
+
+
+			const catRaw =
+
+				getTextSafe(command.config.category) ||
+
+				"Uncategorized";
+
+
+			const catKey = catRaw.trim().toLowerCase();
+
+
+			if (!categories[catKey])
+
+				categories[catKey] = [];
+
+
+			if (!categories[catKey].includes(name))
+
+				categories[catKey].push(name);
+
+
+			allCommands.add(name);
+
+		}
+
+
+		const catKeys = Object.keys(categories).sort(
+
+			(a, b) => a.localeCompare(b)
+
+		);
+
+
+		let menu =
+
+			"╭━━━━━━━━━━━━━━━━━━╮\n" +
+
+			`▸ 𝗕𝗼𝘁 : ${botName}\n` +
+
+			`▸ 𝗧𝗼𝘁𝗮𝗹 : ${allCommands.size} Commands\n` +
+
+			`▸ 𝗣𝗿𝗲𝗳𝗶𝘅 : ${prefix}\n` +
+
+			"╭━━━━━━━━━━━━━━━╮\n";
+
+
+		for (const key of catKeys) {
+
+			const list = [
+
+				...new Set(categories[key])
+
+			].sort((a, b) => a.localeCompare(b));
+
+
+			const catName = catFont(
+
+				formatCategory(key)
+
+			);
+
+
+			menu += `┃ ⟨ ${catName} ⟩\n`;
+
+
+			for (let i = 0; i < list.length; i += 2) {
+
+				const first = cmdFont(list[i]);
+
+
+				const second = list[i + 1]
+
+					? cmdFont(list[i + 1])
+
+					: null;
+
+
+				if (second)
+
+					menu += `┃ ▸ ${first} ▸ ${second}\n`;
+
+				else
+
+					menu += `┃ ▸ ${first}\n`;
+
+			}
+
+
+			menu += "┃┄┄┄┄┄┄┄\n";
+
+		}
+
+
+		menu +=
+
+			` 💎 ${prefix}help <cmd> — details\n` +
+
+			"╰━━━━━━━━━━━━━━━━━━╯";
+
+
+		// Send image with the original help menu
+
+		const helpImage = "https://i.ibb.co/WWXBkfk3/image.jpg";
+
+
+		try {
+
+			const attachment = await global.utils.getStreamFromURL(helpImage);
+
+
+			return message.reply({
+
+				body: menu,
+
+				attachment
+
+			});
+
+		} catch (error) {
+
+			console.error("[HELP] Image error:", error.message);
+
+			return message.reply(menu);
+
+		}
+
+	}
+
 };
-
-// GIF Downloader
-function downloadGif(url, dest, redirects = 0) {
-  return new Promise((resolve, reject) => {
-    if (redirects > 5) {
-      return reject(new Error("Too many redirects"));
-    }
-
-    const file = fs.createWriteStream(dest);
-
-    const request = https.get(url, response => {
-      if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
-        const location = response.headers.location;
-        response.resume();
-        file.close();
-
-        if (!location) {
-          fs.unlink(dest, () => {});
-          return reject(new Error("Redirect location missing"));
-        }
-
-        fs.unlink(dest, () => {
-          downloadGif(new URL(location, url).href, dest, redirects + 1)
-            .then(resolve)
-            .catch(reject);
-        });
-
-        return;
-      }
-
-      if (response.statusCode !== 200) {
-        response.resume();
-        file.close();
-        fs.unlink(dest, () => {});
-        return reject(new Error(`HTTP ${response.statusCode}`));
-      }
-
-      response.pipe(file);
-
-      file.on("finish", () => {
-        file.close(err => {
-          if (err) {
-            fs.unlink(dest, () => {});
-            return reject(err);
-          }
-          resolve();
-        });
-      });
-
-      file.on("error", err => {
-        file.close();
-        fs.unlink(dest, () => {});
-        reject(err);
-      });
-    });
-
-    request.setTimeout(20000, () => {
-      request.destroy(new Error("GIF download timeout"));
-    });
-
-    request.on("error", err => {
-      file.close();
-      fs.unlink(dest, () => {});
-      reject(err);
-    });
-  });
-}

@@ -1,107 +1,74 @@
 module.exports = {
-  config: {
-    name: "tag",
-    version: "1.0.0",
-    category: "box chat",
-    role: 0,
-    author: "EryXenX",
-    countDown: 3,
-    description: {
-      en: "Tag members by name, reply or everyone"
-    },
-    guide: {
-      en: "{p}tag [name] [msg]\n{p}tag all [msg]\nReply + {p}tag [msg]"
-    }
-  },
+ config: {
+ name: "tag",
+ version: "2.1",
+ author: "—͞𝐏ʀɪᴍᴇ́",
+ role: 0,
+ category: "group",
+ guide: "{pn} <name> | {pn} all | {pn} all <text> | reply {pn} | reply {pn} <text>"
+ },
 
-  onStart: async ({ api, event, usersData, threadsData, args }) => {
-    const { threadID, messageID, messageReply } = event;
+ onStart: async function ({ api, event, args }) {
+ const { threadID, messageID, type, messageReply } = event;
+ const info = await api.getThreadInfo(threadID);
+ const participants = info.participantIDs;
+ const userInfo = info.userInfo || [];
+ const nicknames = info.nicknames || {};
 
-    try {
-      const threadData = await threadsData.get(threadID);
+ // ✅ Real FB name priority, nickname শুধু fallback
+ const getName = (id) =>
+ userInfo.find(u => u.id == id)?.name || nicknames[id] || "user";
 
-      const members = threadData.members
-        .filter(member => member.inGroup)
-        .map(member => ({
-          name: member.name,
-          id: member.userID
-        }));
+ // ✅ Search real name + nickname দুইটাতেই
+ const matches = (id, query) => {
+ const real = (userInfo.find(u => u.id == id)?.name || "").toLowerCase();
+ const nick = (nicknames[id] || "").toLowerCase();
+ return real.includes(query) || nick.includes(query);
+ };
 
-      let tagUsers = [];
-      let text = "";
+ if (type === "message_reply") {
+ const id = messageReply.senderID;
+ const name = getName(id);
+ const text = args.join(" ");
+ return api.sendMessage({
+ body: text ? `@${name}\n${text}` : `@${name}`,
+ mentions: [{ tag: `@${name}`, id }]
+ }, threadID, messageID);
+ }
 
-      if (messageReply) {
-        const uid = messageReply.senderID;
-        const name = await usersData.getName(uid);
+ if (!args[0]) {
+ return api.sendMessage("⚠️ Use: tag <name> / tag all / tag all <text>", threadID, messageID);
+ }
 
-        tagUsers.push({
-          name,
-          id: uid
-        });
+ const query = args[0].toLowerCase();
+ const restText = args.slice(1).join(" ");
 
-        text = args.join(" ");
-      }
+ if (query === "all") {
+ const mentions = [];
+ let body = "";
+ for (let id of participants) {
+ const name = getName(id);
+ mentions.push({ tag: `@${name}`, id });
+ body += `@${name} `;
+ }
+ if (restText) body += `\n${restText}`;
+ return api.sendMessage({ body: body.trim(), mentions }, threadID, messageID);
+ }
 
-      else if (
-        args[0] &&
-        ["all", "everyone", "cdi"].includes(args[0].toLowerCase())
-      ) {
-        tagUsers = members;
-        text = args.slice(1).join(" ");
-      }
+ const matched = participants.filter(id => matches(id, query));
 
-      else {
-        if (!args[0]) {
-          return api.sendMessage(
-            "⚠️ | Reply, name or all use korun.",
-            threadID,
-            messageID
-          );
-        }
-
-        const searchName = args[0].toLowerCase();
-        text = args.slice(1).join(" ");
-
-        tagUsers = members.filter(member =>
-          member.name.toLowerCase().includes(searchName)
-        );
-
-        if (tagUsers.length === 0) {
-          return api.sendMessage(
-            "❌ | User Not Found.",
-            threadID,
-            messageID
-          );
-        }
-      }
-
-      const mentions = tagUsers.map(user => ({
-        tag: user.name,
-        id: user.id
-      }));
-
-      const namesText = tagUsers
-        .map(user => `• ${user.name}`)
-        .join("\n");
-
-      const body = text
-        ? `╭─ Tag Notice\n${namesText}\n├──────────\n💬 ${text}\n╰──────────`
-        : `╭─ Tag Notice\n${namesText}\n╰──────────`;
-
-      return api.sendMessage(
-        {
-          body,
-          mentions
-        },
-        threadID,
-        messageReply ? messageReply.messageID : messageID
-      );
-    } catch (error) {
-      return api.sendMessage(
-        `❌ | Error: ${error.message}`,
-        threadID,
-        messageID
-      );
-    }
-  }
+ if (matched.length > 0) {
+ const mentions = [];
+ let body = "";
+ for (let id of matched) {
+ const name = getName(id);
+ mentions.push({ tag: `@${name}`, id });
+ body += `@${name} `;
+ }
+ if (restText) body += `\n${restText}`;
+ return api.sendMessage({ body: body.trim(), mentions }, threadID, messageID);
+ } else {
+ return api.sendMessage(`❌ "${args[0]}" nam e kawke pelam na`, threadID, messageID);
+ }
+ }
 };

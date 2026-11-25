@@ -1,10 +1,12 @@
+// code from goatstore
+// api: https://store.agi.bd
 const axios = require("axios");
 
 module.exports = {
 	config: {
 		name: "pinterest",
-		aliases: ["pin"],
-		version: "1.0.5",
+		aliases: ["pin", "pint"],
+		version: "1.0.2",
 		author: "EryXenX",
 		countDown: 10,
 		role: 0,
@@ -14,7 +16,7 @@ module.exports = {
 		},
 		guide: {
 			en: "   {pn} <query> — search and show the first page"
-				+ "\n   {pn} <query> -n<number> — pics per page (1-10, default 6)"
+				+ "\n   {pn} <query> -n<number> — pics per page (1-10, default 10)"
 				+ "\n   Then react to the result for the next page, or reply \"n\" / a page number."
 		}
 	},
@@ -97,7 +99,7 @@ module.exports = {
 };
 
 const API_BASE = "https://eryxenx.agi.bd/api";
-const DEFAULT_LIMIT = 6;
+const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 10;
 const FETCH_SIZE = 25;
 const TIMEOUT = 30000;
@@ -168,7 +170,7 @@ async function buildAttachments(results) {
 
 function buildBody(results, hasMore, withImageLinks) {
 	const footer = hasMore
-		? 'React or reply "n" for the next page, or reply a page number to jump.'
+		? 'Reply "n" for the next page, or a page number to jump.'
 		: "That is the last page.";
 
 	if (!withImageLinks)

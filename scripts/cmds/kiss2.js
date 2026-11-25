@@ -1,74 +1,219 @@
+"use strict";
+
 const axios = require("axios");
-const fs = require("fs");
+const fs = require("fs-extra");
 const path = require("path");
 
-const baseApiUrl = async () => {
-  const base = await axios.get(
-    "https://raw.githubusercontent.com/mahmudx7/HINATA/main/baseApiUrl.json"
-  );
-  return base.data.mahmud;
-};
-
-/**
-* @author MahMUD
-* @author: do not delete it
-*/
-
 module.exports = {
-  config: {
-    name: "kiss2",
-    aliases: ["k2"],
-    version: "1.7",
-    author: "MahMUD",
-    role: 0,
-    category: "fun",
-    cooldown: 8,
-    guide: "kiss2 [mention/reply/UID]",
-  },
+ config: {
+ name: "kiss2",
+ version: "2.0",
+ author: "🔰𝐑𝐀𝐇𝐀𝐓 𝐈𝐒𝐋𝐀𝐌🔰",
+ countDown: 5,
+ role: 0,
+ description: "Image generate",
+ category: "image",
+ guide: "{pn} @mention / reply / uid / link"
+ },
 
-  onStart: async function ({ api, event, args }) {
-    const obfuscatedAuthor = String.fromCharCode(77, 97, 104, 77, 85, 68);
-    if (module.exports.config.author !== obfuscatedAuthor) {
-      return api.sendMessage("You are not authorized to change the author name.", event.threadID, event.messageID);
-    }
+ onStart: async function ({ api, event, args, message }) {
+ const API_JSON_URL =
+ "https://xrahat-dev-api.vercel.app/raw/All-Api";
 
-    const { threadID, messageID, messageReply, mentions, senderID } = event;
-    const type = args[0];
+ async function getUIDByFullName(threadID, body) {
+ if (!body.includes("@")) return null;
 
-    if (!type) return api.sendMessage("Use: fun slap @tag", threadID, messageID);
+ const match = body.match(/@(.+)/);
+ if (!match) return null;
 
-    let id = senderID;
-    let id2;
+ const targetName = match[1]
+ .trim()
+ .toLowerCase()
+ .replace(/\s+/g, " ");
 
-    if (messageReply) {
-      id2 = messageReply.senderID;
-    } else if (Object.keys(mentions).length > 0) {
-      id2 = Object.keys(mentions)[0];
-    } else if (args[1]) {
-      id2 = args[1];
-    } else {
-      return api.sendMessage("Mention, reply, or provide UID of the target.", threadID, messageID);
-    }
+ const threadInfo = await api.getThreadInfo(threadID);
+ const users = threadInfo.userInfo || [];
 
-    try {
-      const url = `${await baseApiUrl()}/api/dig?type=kiss&user=${id}&user2=${id2}`;
+ const user = users.find(u => {
+ if (!u.name) return false;
 
-      const response = await axios.get(url, { responseType: "arraybuffer" });
-      const filePath = path.join(__dirname, `kiss_${id2}.png`);
-      fs.writeFileSync(filePath, response.data);
+ const fullName = u.name
+ .trim()
+ .toLowerCase()
+ .replace(/\s+/g, " ");
 
-      api.sendMessage(
-        {
-          attachment: fs.createReadStream(filePath),
-          body: `Effect kiss successful 💋`
-        },
-        threadID,
-        () => fs.unlinkSync(filePath),
-        messageID
-      );
-    } catch (err) {
-      console.error(err);
-      api.sendMessage(`🥹error, contact MahMUD.`, threadID, messageID);
-    }
-  }
+ return fullName === targetName;
+ });
+
+ return user ? user.id : null;
+ }
+
+ async function getApiList(commandName) {
+ const res = await axios.get(API_JSON_URL, {
+ timeout: 15000
+ });
+
+ const data = res.data || {};
+ const cmdData = data[commandName];
+
+ if (!cmdData || !cmdData.api) {
+ throw new Error(`❌ "${commandName}" API পাওয়া যায়নি`);
+ }
+
+ return [
+ cmdData.api,
+ ...(cmdData.backupApis || [])
+ ].filter(Boolean);
+ }
+
+ async function generateFrame({
+ senderID,
+ mention,
+ credit,
+ apiList
+ }) {
+ let lastError = null;
+
+ for (const baseApi of apiList) {
+ const cleanBase = baseApi.replace(/\/+$/, "");
+
+ const apiUrl =
+ `${cleanBase}/api/frame?type=kiss2` +
+ `&senderId=${senderID}` +
+ `&mentionId=${mention}` +
+ `&credit=${encodeURIComponent(credit)}`;
+
+ try {
+ const response = await axios.get(apiUrl, {
+ timeout: 30000,
+ responseType: "json"
+ });
+
+ const data = response.data;
+
+ if (data.image && data.captionTemplate) {
+ return {
+ imageBuffer: Buffer.from(data.image, "base64"),
+ captionTemplate: data.captionTemplate
+ };
+ }
+
+ throw new Error("❌ API Error");
+
+ } catch (error) {
+ lastError = error;
+
+ if (
+ error.response?.status === 401 &&
+ error.response?.data?.error
+ ) {
+ throw new Error(error.response.data.error);
+ }
+ }
+ }
+
+ throw lastError || new Error("❌ API কাজ করছে না");
+ }
+
+ let outPath;
+
+ try {
+ let mention;
+
+ if (event.type === "message_reply") {
+ mention = event.messageReply.senderID;
+
+ } else if (args[0]) {
+ if (args[0].includes(".com/")) {
+ mention = await api.getUID(args[0]);
+
+ } else if (args.join(" ").includes("@")) {
+ mention = Object.keys(event.mentions || {})[0];
+
+ if (!mention) {
+ mention = await getUIDByFullName(
+ event.threadID,
+ args.join(" ")
+ );
+ }
+
+ } else {
+ mention = args[0];
+ }
+
+ } else {
+ return message.reply(
+ "❌ 𝗣𝗹𝗲𝗮𝘀𝗲 𝗺𝗲𝗻𝘁𝗶𝗼𝗻 𝗮 𝘂𝘀𝗲𝗿"
+ );
+ }
+
+ if (!mention) {
+ return message.reply(
+ "❌ 𝗨𝘀𝗲𝗿 𝗻𝗼𝘁 𝗳𝗼𝘂𝗻𝗱 🐸\n" +
+ "𝗣𝗹𝗲𝗮𝘀𝗲 𝗰𝗵𝗲𝗰𝗸 𝗵𝗲𝗿 𝗽𝗿𝗼𝗳𝗶𝗹𝗲"
+ );
+ }
+
+ const userInfo = await api.getUserInfo(mention);
+ const mentionName = userInfo[mention]?.name || "Unknown";
+
+ const senderID = event.senderID;
+
+ // Original credit unchanged
+ const credit = "🔰𝐑𝐀𝐇𝐀𝐓 𝐈𝐒𝐋𝐀𝐌🔰";
+
+ const waiting = await message.reply(
+ "⏳𝗣𝗹𝗲𝗮𝘀𝗲 𝘄𝗮𝗶𝘁...."
+ );
+
+ const apiConfigList = await getApiList("kiss2");
+
+ const {
+ imageBuffer,
+ captionTemplate
+ } = await generateFrame({
+ senderID,
+ mention,
+ credit,
+ apiList: apiConfigList
+ });
+
+ const finalCaption = captionTemplate.replace(
+ /{{name}}/g,
+ mentionName
+ );
+
+ outPath = path.join(
+ __dirname,
+ `kiss2_${Date.now()}.png`
+ );
+
+ await fs.writeFile(outPath, imageBuffer);
+
+ if (waiting?.messageID) {
+ await api.unsendMessage(waiting.messageID);
+ }
+
+ await message.reply({
+ body: finalCaption,
+ mentions: [
+ {
+ tag: mentionName,
+ id: mention
+ }
+ ],
+ attachment: fs.createReadStream(outPath)
+ });
+
+ } catch (error) {
+ return message.reply(`⚠️ ${error.message}`);
+
+ } finally {
+ if (outPath) {
+ setTimeout(() => {
+ fs.unlink(outPath).catch(() => {});
+ }, 5000);
+ }
+ }
+ }
 };
