@@ -14,7 +14,7 @@
   "prefix": "!",
   "enableTypingIndicator": false,
   "humanizer": {
-    "enable": true,
+    "enable": false,
     "delayMs": 3000,
     "cooldownMs": 5500,
     "maxPerMinute": 20,
