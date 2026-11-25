@@ -27,7 +27,7 @@
     "enable": false
   },
   "adminOnly": {
-    "enable": false,
+    "enable": true,
     "ignoreCommand": []
   },
   "adminBot": [
