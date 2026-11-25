@@ -2,9 +2,8 @@
 
 const path = require("path");
 const fs = require("fs");
-const login = require("@eryxenx/fca");
 const secureSession = require("../bot/login/secureSession");
-const { buildHumanizeOptions } = require("../bot/login/humanizerOptions");
+const { loadFcaProvider, buildFcaLoginOptions } = require("../bot/login/fcaProvider");
 
 let running = false;
 
@@ -71,13 +70,13 @@ async function bootstrapFacebookLogin({ botId, cookie, progress = async () => {}
     const appState = secureSession.validateAppState(cookie, botId);
     await progress("validating", "Facebook cookie structure and account ID validated");
 
-    candidateApi = await secureSession.loginCandidate(
-      login,
-      appState,
-      Object.assign({}, global.GoatBot.config.optionsFca, {
-        humanize: buildHumanizeOptions(global.GoatBot.config)
-      })
-    );
+    // Resolve the same OmegA-FCA provider and account-bound options used by
+    // the normal login flow. Loading is lazy so the bootstrap handler can be
+    // registered at process startup before the package is first needed.
+    const config = global.GoatBot.config;
+    const { login } = loadFcaProvider(config);
+    const loginOptions = buildFcaLoginOptions(config, botId);
+    candidateApi = await secureSession.loginCandidate(login, appState, loginOptions);
     if (String(candidateApi.getCurrentUserID()) !== botId) {
       throw new Error("Facebook login returned a different account ID");
     }
