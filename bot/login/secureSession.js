@@ -6,19 +6,45 @@ const path = require("path");
 const MAX_APPSTATE_BYTES = 64 * 1024;
 const READY_TIMEOUT_MS = 45_000;
 
+function parseCookieHeader(raw) {
+  const source = raw.trim().replace(/^cookie\s*:/i, "").trim();
+  if (!source || !source.includes("=")) throw new Error("Appstate must be JSON or a cookie string");
+
+  const now = new Date().toISOString();
+  const state = [];
+  for (const part of source.split(";")) {
+    const item = part.trim();
+    if (!item) continue;
+    const separator = item.indexOf("=");
+    if (separator <= 0) throw new Error("Cookie string contains an invalid entry");
+    const key = item.slice(0, separator).trim();
+    const value = item.slice(separator + 1).trim();
+    if (!/^[!#$%&'*+.^_\`|~0-9A-Za-z-]+$/.test(key) || !value) {
+      throw new Error("Cookie string contains an invalid entry");
+    }
+    state.push({
+      key,
+      value,
+      domain: ".facebook.com",
+      path: "/",
+      hostOnly: false,
+      creation: now,
+      lastAccessed: now
+    });
+  }
+  return state;
+}
+
 function validateAppState(raw, expectedBotId) {
   if (typeof raw !== "string" || Buffer.byteLength(raw, "utf8") > MAX_APPSTATE_BYTES) {
     throw new Error("Appstate is missing or exceeds the 64 KiB limit");
   }
-  if (typeof expectedBotId !== "string" || !/^\d{5,30}$/.test(expectedBotId)) {
-    throw new Error("Invalid target account ID");
-  }
 
   let state;
   try { state = JSON.parse(raw); }
-  catch { throw new Error("Appstate must be valid JSON"); }
+  catch { state = parseCookieHeader(raw); }
   if (!Array.isArray(state) || state.length < 2 || state.length > 500) {
-    throw new Error("Appstate must be a non-empty cookie array");
+    throw new Error("Appstate must contain between 2 and 500 cookies");
   }
 
   const cookies = new Map();
@@ -31,12 +57,26 @@ function validateAppState(raw, expectedBotId) {
     if (item.value.length > 16_384) throw new Error("Appstate cookie value is too large");
     cookies.set(item.key || item.name, item.value);
   }
-  if (cookies.get("c_user") !== expectedBotId || !cookies.get("xs")) {
+
+  const accountId = cookies.get("c_user");
+  const targetId = expectedBotId || accountId;
+  if (typeof targetId !== "string" || !/^\d{5,30}$/.test(targetId)) {
+    throw new Error("Appstate does not contain a valid account ID");
+  }
+  if (accountId !== targetId || !cookies.get("xs")) {
     throw new Error("Appstate account does not match the requested Bot ID");
   }
-  return state.map(item => { const { name, ...rest } = item; return { ...rest, key: item.key || name }; });
+  return state.map(item => {
+    const { name, ...rest } = item;
+    return {
+      ...rest,
+      key: item.key || name,
+      domain: item.domain || ".facebook.com",
+      path: item.path || "/",
+      hostOnly: item.hostOnly ?? false
+    };
+  });
 }
-
 function writeAppStateAtomic(filePath, state) {
   const target = path.resolve(filePath);
   const directory = path.dirname(target);

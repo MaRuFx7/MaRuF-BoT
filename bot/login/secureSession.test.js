@@ -24,6 +24,17 @@ test("validates appstate identity and required session cookies", () => {
   assert.throws(() => validateAppState(JSON.stringify([cookie("c_user", "123456789"), cookie("datr", "other")]), "123456789"), /does not match/);
 });
 
+test("accepts a plain cookie header and preserves equals signs in values", () => {
+  const raw = "c_user=123456789; xs=session=value; datr=browser-token";
+  const normalized = validateAppState(raw);
+  assert.equal(normalized.find(item => item.key === "c_user").value, "123456789");
+  assert.equal(normalized.find(item => item.key === "xs").value, "session=value");
+  assert.equal(normalized[0].domain, ".facebook.com");
+  assert.equal(normalized[0].path, "/");
+  assert.throws(() => validateAppState(raw, "987654321"), /does not match/);
+  assert.throws(() => validateAppState("c_user=123456789; datr=browser-token"), /does not match/);
+});
+
 test("writes appstate atomically with restrictive permissions", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "goat-recovery-"));
   const target = path.join(dir, "account.txt");
