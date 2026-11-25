@@ -602,7 +602,7 @@ async function startBot(_0x3cad9e) {
     let providerLoginOptions;
     try {
       const storedUid = (_0x812929.find(cookie => cookie && (cookie.key || cookie.name) === "c_user") || {}).value;
-      providerLoginOptions = buildFcaLoginOptions(global.GoatBot.config, String(storedUid || ""));
+      providerLoginOptions = buildFcaLoginOptions(global.GoatBot.config, String(storedUid || ""), process.env, require, fcaProvider);
     } catch (optionError) {
       global.statusAccountBot = "login failed";
       log.err("FCA OPTIONS", optionError.message || optionError);
