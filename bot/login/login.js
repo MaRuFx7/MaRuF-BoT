@@ -977,7 +977,7 @@ async function startBot(_0x3cad9e) {
           previousAccount = fs.readFileSync(accountPath);
           await progress("validating", "Appstate identity and cookie structure validated");
 
-          candidateApi = await secureSession.loginCandidate(login, appState, buildFcaLoginOptions(global.GoatBot.config, String(botId)));
+          candidateApi = await secureSession.loginCandidate(login, appState, buildFcaLoginOptions(global.GoatBot.config, String(botId), process.env, require, fcaProvider));
           if (String(candidateApi.getCurrentUserID()) !== String(botId)) {
             throw new Error("Facebook login returned a different account ID");
           }
