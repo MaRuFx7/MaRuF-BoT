@@ -385,13 +385,35 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
 				createMessageSyntaxError(commandName);
 				const getText2 = createGetText2(langCode, `${process.cwd()}/languages/cmds/${langCode}.js`, prefix, command);
-				await command.onStart({
-					...parameters,
-					args,
-					commandName,
-					getLang: getText2,
-					removeCommandNameFromBody
-				});
+				let stopTyping = null;
+				if (config.enableTypingIndicator === true && typeof api.sendTypingIndicator === "function") {
+					try {
+						const typing = api.sendTypingIndicator(threadID);
+						if (typeof typing === "function")
+							stopTyping = typing;
+						else if (typing && typeof typing.end === "function")
+							stopTyping = () => typing.end();
+					} catch (error) {
+						log.warn("TYPING", "Could not start typing indicator", error);
+					}
+				}
+				try {
+					await command.onStart({
+						...parameters,
+						args,
+						commandName,
+						getLang: getText2,
+						removeCommandNameFromBody
+					});
+				} finally {
+					if (stopTyping) {
+						try {
+							stopTyping();
+						} catch (error) {
+							log.warn("TYPING", "Could not stop typing indicator", error);
+						}
+					}
+				}
 				timestamps[senderID] = dateNow;
 				log.info("CALL COMMAND", `${commandName} | ${userData.name} | ${senderID} | ${threadID} | ${args.join(" ")}`);
 			}

@@ -80,21 +80,48 @@ module.exports = (
       case "message_reaction":
         onReaction();
 
-        // 💣 React-Unsend System
         try {
           const cfg = global.GoatBot.config.reactUnsend || {};
-          const adminIDs = global.GoatBot.config.adminBot || [];
-          const isAdmin = adminIDs.includes(event.userID || event.senderID);
+          const reaction = typeof event.reaction === "string" ? event.reaction.trim() : "";
+          const messageID = event.messageID == null ? "" : String(event.messageID);
+          const reactorID = event.userID == null ? "" : String(event.userID);
+          const adminIDs = (global.GoatBot.config.adminBot || []).map(String);
+          const emojis = Array.isArray(cfg.emojis) ? cfg.emojis.map(String) : [];
+          const isAdmin = adminIDs.includes(reactorID);
 
           if (
-            cfg.enable &&
-            cfg.emojis?.includes(event.reaction) &&
-            (!cfg.onlyAdmin || isAdmin)
+            cfg.enable === true &&
+            messageID &&
+            reaction &&
+            emojis.includes(reaction) &&
+            (cfg.onlyAdmin !== true || isAdmin)
           ) {
-            await api.unsendMessage(event.messageID);
+            if (typeof api.unsendMessage !== "function")
+              throw new Error("unsendMessage is not available");
+
+            await new Promise((resolve, reject) => {
+              let settled = false;
+              const finish = error => {
+                if (settled) return;
+                settled = true;
+                error ? reject(error) : resolve();
+              };
+
+              try {
+                const result = api.unsendMessage(messageID, finish);
+                if (result && typeof result.then === "function")
+                  result.then(() => finish(), finish);
+                else if (api.unsendMessage.length < 2)
+                  finish();
+              } catch (error) {
+                finish(error);
+              }
+            });
+
+            global.utils.log.info("REACT-UNSEND", `Removed message ${messageID} after ${reaction} reaction from ${reactorID}`);
           }
         } catch (err) {
-          console.error("❌ React-Unsend Error:", err);
+          global.utils.log.err("REACT-UNSEND", "Could not remove reacted message", err);
         }
 
         break;
