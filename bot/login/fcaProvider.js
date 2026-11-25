@@ -62,14 +62,27 @@ function packageVersion(packageName, resolvePackage = require.resolve, rootDir =
  * selected one. This keeps the Agent and normal login on the same installed
  * implementation without hard-coding a legacy package.
  */
-function loadFcaProvider(config = {}, loadPackage = require, env = process.env) {
+function declaredProviders(rootDir = process.cwd()) {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, "package.json"), "utf8"));
+    const declared = { ...manifest.dependencies, ...manifest.optionalDependencies };
+    return KNOWN_PROVIDERS.filter(item => Object.prototype.hasOwnProperty.call(declared, item.packageName));
+  } catch {
+    return [];
+  }
+}
+
+function loadFcaProvider(config = {}, loadPackage = require, env = process.env, rootDir = process.cwd()) {
   const configured = String(
     config.fcaPackage || config.fca?.package || env.GOATBOT_FCA_PACKAGE || ""
   ).trim();
 
+  const declared = declaredProviders(rootDir);
   const candidates = configured
     ? KNOWN_PROVIDERS.filter(item => item.packageName === configured)
-    : KNOWN_PROVIDERS;
+    : declared.length
+      ? declared
+      : KNOWN_PROVIDERS.filter(item => item.provider === "omega");
 
   if (configured && candidates.length === 0) {
     throw new Error(
@@ -95,7 +108,7 @@ function loadFcaProvider(config = {}, loadPackage = require, env = process.env) 
     return {
       login,
       packageName: item.packageName,
-      version: packageVersion(item.packageName),
+      version: packageVersion(item.packageName, require.resolve, rootDir),
       provider: item.provider,
       supportsE2EE: item.supportsE2EE
     };
