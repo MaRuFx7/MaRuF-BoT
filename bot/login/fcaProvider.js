@@ -10,33 +10,57 @@ const KNOWN_PROVIDERS = [
 ];
 
 function normalizeLoginExport(loaded, packageName) {
-  const candidates = [
-    loaded,
-    loaded?.default,
-    loaded?.login,
-    loaded?.default?.login
-  ];
+  const candidates = [loaded, loaded?.default, loaded?.login, loaded?.default?.login];
   const login = candidates.find(candidate => typeof candidate === "function");
-  if (!login) {
-    throw new TypeError(packageName + " does not expose a supported callable login export");
-  }
+  if (!login) throw new TypeError(packageName + " does not expose a supported callable login export");
   return login;
 }
 
-function packageVersion(packageName, resolvePackage = require.resolve) {
+function readPackageVersion(packageJsonPath, expectedName) {
   try {
-    const entryPoint = resolvePackage(packageName);
-    const packageJson = path.resolve(path.dirname(entryPoint), "package.json");
-    return JSON.parse(fs.readFileSync(packageJson, "utf8")).version || "unknown";
-  } catch {
-    return "unknown";
-  }
+    const metadata = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
+    if ((!metadata.name || metadata.name === expectedName) && typeof metadata.version === "string" && metadata.version.trim()) {
+      return metadata.version.trim();
+    }
+  } catch {}
+  return null;
+}
+
+function packageVersion(packageName, resolvePackage = require.resolve, rootDir = process.cwd()) {
+  // Prefer the package.json export when the package exposes it.
+  try {
+    const metadataPath = resolvePackage(packageName + "/package.json");
+    const version = readPackageVersion(metadataPath, packageName);
+    if (version) return version;
+  } catch {}
+
+  // Packages commonly place their entry point under dist/, lib/ or build/.
+  // Walk upwards from the resolved entry until the matching package root is found.
+  try {
+    let directory = path.dirname(resolvePackage(packageName));
+    for (;;) {
+      const version = readPackageVersion(path.join(directory, "package.json"), packageName);
+      if (version) return version;
+      const parent = path.dirname(directory);
+      if (parent === directory) break;
+      directory = parent;
+    }
+  } catch {}
+
+  // Last-resort metadata source for npm lockfile v2/v3 and legacy v1.
+  try {
+    const lock = JSON.parse(fs.readFileSync(path.join(rootDir, "package-lock.json"), "utf8"));
+    const locked = lock.packages?.["node_modules/" + packageName]?.version ||
+      lock.dependencies?.[packageName]?.version;
+    if (typeof locked === "string" && locked.trim()) return locked.trim();
+  } catch {}
+  return "unknown";
 }
 
 /**
- * Resolve one known FCA provider. Explicit config/env selection wins; otherwise
- * use the first known provider that is actually installed. Never scan or load
- * arbitrary dependencies as an FCA implementation.
+ * Resolve the first installed, known FCA provider unless the user explicitly
+ * selected one. This keeps the Agent and normal login on the same installed
+ * implementation without hard-coding a legacy package.
  */
 function loadFcaProvider(config = {}, loadPackage = require, env = process.env) {
   const configured = String(
@@ -84,11 +108,6 @@ function loadFcaProvider(config = {}, loadPackage = require, env = process.env) 
   );
 }
 
-/**
- * Keep common GoatBot options for every compatible FCA. OmegA-only E2EE
- * configuration is passed only to OmegA-FCA; other providers fail clearly
- * rather than receiving an option they cannot implement.
- */
 function buildFcaLoginOptions(config = {}, accountId = "", env = process.env, loadModule = require, provider = null) {
   const options = { ...(config.optionsFca || {}) };
   if (config.e2ee?.enable !== true) return options;
@@ -96,7 +115,7 @@ function buildFcaLoginOptions(config = {}, accountId = "", env = process.env, lo
   if (provider && provider.provider !== "omega") {
     throw new Error("The configured FCA provider does not support OmegA E2EE; disable e2ee.enable or select OmegA-FCA");
   }
-  if (!/^\d{5,30}$/.test(String(accountId))) {
+  if (!/^\\d{5,30}$/.test(String(accountId))) {
     throw new Error("OmegA E2EE requires a verified Facebook account ID");
   }
 
@@ -133,4 +152,4 @@ function buildFcaLoginOptions(config = {}, accountId = "", env = process.env, lo
   return options;
 }
 
-module.exports = { KNOWN_PROVIDERS, loadFcaProvider, buildFcaLoginOptions };
+module.exports = { KNOWN_PROVIDERS, loadFcaProvider, packageVersion, buildFcaLoginOptions };
