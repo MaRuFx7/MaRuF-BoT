@@ -20,7 +20,7 @@ test("validates appstate identity and required session cookies", () => {
   assert.equal(normalized[0].key, "c_user");
   assert.equal(normalized[0].name, undefined);
   assert.throws(() => validateAppState(JSON.stringify(state), "987654321"), /does not match/);
-  assert.throws(() => validateAppState("not-json", "123456789"), /valid JSON/);
+  assert.throws(() => validateAppState("not-json", "123456789"), /must be JSON or a cookie string/);
   assert.throws(() => validateAppState(JSON.stringify([cookie("c_user", "123456789"), cookie("datr", "other")]), "123456789"), /does not match/);
 });
 

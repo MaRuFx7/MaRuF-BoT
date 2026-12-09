@@ -364,7 +364,7 @@ const botName = global.GoatBot.config.nickNameBot || "—͞𝐌ꫝʀᴜꜰ 🫠�
 
 		let menu =
 
-			"╭━━━━━━━━━━━━━━━━━━╮\n" +
+			"╭━━━━━━━━━━━━━━━━━━━╮\n" +
 
 			`▸ 𝗕𝗼𝘁 : ${botName}\n` +
 
@@ -372,7 +372,7 @@ const botName = global.GoatBot.config.nickNameBot || "—͞𝐌ꫝʀᴜꜰ 🫠�
 
 			`▸ 𝗣𝗿𝗲𝗳𝗶𝘅 : ${prefix}\n` +
 
-			"╭━━━━━━━━━━━━━━━╮\n";
+			"╭━━━━━━━━━━━━━━━━━━━╮\n";
 
 
 		for (const key of catKeys) {
@@ -426,7 +426,7 @@ const botName = global.GoatBot.config.nickNameBot || "—͞𝐌ꫝʀᴜꜰ 🫠�
 
 			` 💎 ${prefix}help <cmd> — details\n` +
 
-			"╰━━━━━━━━━━━━━━━━━━╯";
+			"╰━━━━━━━━━━━━━━━━━━━╯";
 
 
 		// Send image with the original help menu

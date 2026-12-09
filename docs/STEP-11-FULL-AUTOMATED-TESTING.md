@@ -23,17 +23,16 @@ https://github.com/octopusworldpro-web/OmegA-FCA-test/actions/runs/45135668439
 Added `.github/workflows/full-automated-tests.yml` on `fca-migration-cleanup`. It runs the full existing Node test inventory:
 
 ```sh
-node --test agent-bridge/*.test.js bot/login/*.test.js test/*.test.js
+node --test bot/login/*.test.js test/*.test.js
 ```
 
-It also syntax-checks the FCA provider, login, secure-session, humanizer, and bridge runtime entry points, and verifies the declared OmegA-FCA package version.
+It also syntax-checks the FCA provider, login, secure-session and humanizer entry points, and verifies the declared OmegA-FCA package is present.
 
 Verified successful runs for commit `a4c6e99888d802e87b7b8752b6ecc4f3e2299701`:
 
 - Full automated tests: https://github.com/nirzon-islam/OmegA-Goatbot/actions/runs/45136736384
-- Existing agent bridge checks: https://github.com/nirzon-islam/OmegA-Goatbot/actions/runs/45136736288
 
-Both jobs completed successfully, including dependency installation, test execution, and syntax checks.
+The job completed successfully, including dependency installation, test execution, and syntax checks.
 
 ## E2EE verification boundary
 

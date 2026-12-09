@@ -1,7 +1,12 @@
 const path = require("path");
 
-const dirConfig = path.join(`${__dirname}/../${process.env.NODE_ENV === 'development' ? 'config.dev.json' : 'config.json'}`);
-const dirConfigCommands = path.join(`${__dirname}/../${process.env.NODE_ENV === 'development' ? 'configCommands.dev.json' : 'configCommands.json'}`);
+const fs = require("fs");
+const pickConfig = (devName, name) => {
+	const devPath = path.join(__dirname, "..", devName);
+	return process.env.NODE_ENV === 'development' && fs.existsSync(devPath) ? devPath : path.join(__dirname, "..", name);
+};
+const dirConfig = pickConfig('config.dev.json', 'config.json');
+const dirConfigCommands = pickConfig('configCommands.dev.json', 'configCommands.json');
 
 global.GoatBot = {
 	config: require(dirConfig),

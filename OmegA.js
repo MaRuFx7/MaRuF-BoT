@@ -37,10 +37,6 @@ const { execSync } = require('child_process');
 const log = require('./logger/log.js');
 const path = require("path");
 
-// Temporary diagnostic: print the actual Railway working directory.
-console.log("[AGENT] Workspace root:", process.cwd());
-console.log("[AGENT] Project root:", __dirname);
-
 process.env.BLUEBIRD_W_FORGOTTEN_RETURN = 0; // Disable warning: "Warning: a promise was created in a handler but was not returned from it"
 
 function validJSON(pathDir) {
@@ -60,9 +56,15 @@ function validJSON(pathDir) {
 }
 
 const { NODE_ENV } = process.env;
-const dirConfig = path.normalize(`${__dirname}/config${['production', 'development'].includes(NODE_ENV) ? '.dev.json' : '.json'}`);
-const dirConfigCommands = path.normalize(`${__dirname}/configCommands${['production', 'development'].includes(NODE_ENV) ? '.dev.json' : '.json'}`);
-const dirAccount = path.normalize(`${__dirname}/account${['production', 'development'].includes(NODE_ENV) ? '.dev.txt' : '.txt'}`);
+// The .dev variants do not exist in this repo, so fall back to the normal
+// files instead of crashing on a missing config when NODE_ENV is set.
+const pickFile = (devName, name) => {
+	const devPath = path.normalize(`${__dirname}/${devName}`);
+	return ['production', 'development'].includes(NODE_ENV) && fs.existsSync(devPath) ? devPath : path.normalize(`${__dirname}/${name}`);
+};
+const dirConfig = pickFile('config.dev.json', 'config.json');
+const dirConfigCommands = pickFile('configCommands.dev.json', 'configCommands.json');
+const dirAccount = pickFile('account.dev.txt', 'account.txt');
 
 for (const pathDir of [dirConfig, dirConfigCommands]) {
 	try {
@@ -206,54 +208,6 @@ global.GoatBot.envGlobal = global.GoatBot.configCommands.envGlobal;
 global.GoatBot.envCommands = global.GoatBot.configCommands.envCommands;
 global.GoatBot.envEvents = global.GoatBot.configCommands.envEvents;
 
-// Secure Agent Bridge worker is opt-in and remains disabled unless both flags are true.
-try {
-  const { startBridgeWorker } = require("./agent-bridge/runtime");
-  global.GoatBot.agentBridgeWorker = startBridgeWorker({
-    log,
-    getAccountStatus: () => {
-      const raw = String(global.statusAccountBot || "unknown").toLowerCase();
-      const accountId = String(global.GoatBot?.botID || global.botID || "");
-      const listenerReady = Boolean(
-        global.GoatBot?.fcaApi &&
-        global.GoatBot?.Listening &&
-        /^\d{5,30}$/.test(accountId)
-      );
-      // "good" is set by the successful MQTT callback; require the live API,
-      // listener handle and a valid account ID before reporting online.
-      const sessionState = raw === "good" && listenerReady ? "online" :
-        raw === "checkpoint" ? "checkpoint" :
-        raw === "can't login" || raw === "logged_out" ? "logged_out" :
-        raw === "error" ? "error" : "unknown";
-      const messages = {
-        online: "Facebook session is authenticated and the listener is active.",
-        logged_out: "Facebook session is no longer authenticated.",
-        checkpoint: "Facebook checkpoint requires manual completion.",
-        error: "Facebook listener reported an authentication or connection error.",
-        unknown: "Facebook authentication has not yet been confirmed."
-      };
-      return {
-        workerState: "online",
-        sessionState,
-        accountId: String(global.GoatBot.botID || global.botID || ""),
-        message: messages[sessionState]
-      };
-    }
-  });
-} catch (error) {
-  log.warn("AGENT BRIDGE", "Worker not started: " + String(error.message || "configuration error"));
-}
-
-// Allow Agent Bridge to accept the first Facebook account before normal login
-// has created the full in-process recovery handler. login.js replaces this
-// bootstrap with its live-session switcher once GoatBot is initialized.
-try {
-  const { bootstrapFacebookLogin } = require("./agent-bridge/bootstrapRecovery");
-  global.GoatBot.recoverFacebookSession = bootstrapFacebookLogin;
-} catch (error) {
-  log.warn("AGENT BRIDGE", "Initial Facebook login handler unavailable: " + String(error.message || "configuration error"));
-}
-
 // ———————————————— LOAD LANGUAGE ———————————————— //
 const getText = global.utils.getText;
 
@@ -279,5 +233,5 @@ if (config.autoRestart) {
 
 (async () => {
 	// ———————————————————— LOGIN ———————————————————— //
-	require(`./bot/login/login${NODE_ENV === 'development' ? '.dev.js' : '.js'}`);
+	require(`./bot/login/login${NODE_ENV === 'development' && fs.existsSync(path.join(__dirname, 'bot/login/login.dev.js')) ? '.dev.js' : '.js'}`);
 })();
