@@ -31,8 +31,7 @@
     "ignoreCommand": []
   },
   "adminBot": [
-    "61596233324912",
-    ""
+    "61596233324912"
   ],
   "reactUnsend": {
     "enable": true,
@@ -44,10 +43,7 @@
   },
   "whiteListMode": {
     "enable": false,
-    "whiteListIds": [
-      "",
-      ""
-    ]
+    "whiteListIds": []
   },
   "whiteListModeThread": {
     "enable": false,
