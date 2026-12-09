@@ -58,7 +58,6 @@
 | 🔧 **Setting Command** | Manage supported bot settings directly from chat |
 | 🔐 **Signal Runtime** | Optional local Signal Protocol runtime foundation; Messenger E2EE transport is not claimed as integrated |
 | 🧠 **Humanizer** | Configurable command reply delay and anti-spam cooldown |
-| 🤖 **Agent Bridge** | Optional bridge integration when its backend and bot-side configuration are available |
 
 </div>
 
@@ -136,12 +135,6 @@ You can use a process manager such as PM2, screen or tmux to keep the process ru
 ### Hosting compatibility
 
 This bot relies on persistent MQTT/WebSocket connections and filesystem session storage. The current project guidance is to use **Railway or a VPS**, not Render, for the bot process.
-
-### Optional Agent Backend
-
-The [Agent Backend](https://github.com/nirzon-islam/Agent-Backend) can be deployed separately as a Render Web Service when you want to use the optional agent system. Configure its MongoDB URI, admin login and at least one AI provider key according to that repository's setup guide.
-
-> Agent Backend deployment alone does not connect it to GoatBot. The selected GoatBot branch must include Agent Bridge support and its matching bridge configuration.
 
 ## 📚 Documentation
 
@@ -337,7 +330,6 @@ Where supported, settings can be changed from `{prefix}setting` → **Bot Behavi
 <div align="center">
 
 <a href="https://github.com/nirzon-islam/OmegA-Goatbot"><img src="https://img.shields.io/badge/SOURCE- OmegA--Goatbot-181717?style=for-the-badge&logo=github&logoColor=white" /></a>
-<a href="https://github.com/nirzon-islam/Agent-Backend"><img src="https://img.shields.io/badge/AGENT-Agent_Backend-7B2CFF?style=for-the-badge&logo=github&logoColor=white" /></a>
 <a href="https://railway.com/"><img src="https://img.shields.io/badge/HOST-Railway-7B2CFF?style=for-the-badge&logo=railway&logoColor=white" /></a>
 <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/RUNTIME-Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" /></a>
 
