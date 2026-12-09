@@ -12,8 +12,11 @@ module.exports = (
   dashBoardData,
   globalData
 ) => {
+  const fs = require("fs");
+  const path = require("path");
   const handlerEvents = require(
-    process.env.NODE_ENV == "development"
+    process.env.NODE_ENV == "development" &&
+      fs.existsSync(path.join(__dirname, "handlerEvents.dev.js"))
       ? "./handlerEvents.dev.js"
       : "./handlerEvents.js"
   )(
